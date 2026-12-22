@@ -2,16 +2,16 @@
 # Plugin metadata. Single source of truth for name, GUID and version.
 # The GUID must NEVER change: Jellyfin uses it to recognise updates.
 # The version is the same for both builds; only targetAbi/framework differ.
-name: "Ratings & Recommendations"
-guid: "4d56ae7e-38cb-431c-bff8-e135c2087aa5"
+name: "For You"
+guid: "ddcab9c0-59ec-4174-8b9b-c4e2558976a4"
 version: "1.0.3.0"
-owner: "NotEnjoyingThis"
+owner: "snskArora"
 category: "General"
 overview: "Rate movies and series with 4 thumbs instead of a heart and get personal recommendations. Requires Jellyfin 10.11.9+ or 12.0+."
 description: >
   Rate movies and series with 4 thumbs instead of the Favorites heart. Get personal recommendations
   from what you liked and disliked, computed on your server. Requires Jellyfin 10.11.9+ or 12.0+.
-imageUrl: "https://raw.githubusercontent.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations/main/assets/logo.png"
+imageUrl: "https://raw.githubusercontent.com/snskArora/jellyfin-plugin-foryou/main/assets/logo.png"
 artifacts:
   - "Jellyfin.Plugin.RatingsRecs.dll"
 builds:

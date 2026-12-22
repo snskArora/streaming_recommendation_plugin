@@ -17,12 +17,12 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     /// <summary>
     /// The fixed plugin GUID. NEVER change it: Jellyfin uses it to match updates.
     /// </summary>
-    public const string PluginGuid = "4d56ae7e-38cb-431c-bff8-e135c2087aa5";
+    public const string PluginGuid = "ddcab9c0-59ec-4174-8b9b-c4e2558976a4";
 
     /// <summary>
     /// The display name of the plugin.
     /// </summary>
-    public const string PluginName = "Ratings & Recommendations";
+    public const string PluginName = "For You";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Plugin"/> class.

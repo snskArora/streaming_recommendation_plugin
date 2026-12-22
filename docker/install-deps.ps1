@@ -36,7 +36,7 @@ $known = @{
     'File Transformation' = @{ Guid = '5e87cc92-571a-4d8d-8d98-d2d4147f9f90'; Repo = $paradox }
     'Home Screen Sections' = @{ Guid = 'b8298e01-2697-407a-b44d-aa8dc795e850'; Repo = $paradox }
     'Plugin Pages' = @{ Guid = '5b6550fa-a014-4f4c-8a2c-59a43680ac6d'; Repo = $paradox }
-    'Ratings & Recommendations' = @{ Guid = '4d56ae7e-38cb-431c-bff8-e135c2087aa5'; Repo = $ours }
+    'Ratings & Recommendations' = @{ Guid = 'ddcab9c0-59ec-4174-8b9b-c4e2558976a4'; Repo = $ours }
 }
 foreach ($plugin in $Plugins) { if (-not $known[$plugin]) { throw "Unknown plugin '$plugin'" } }
 $guids = @{}

@@ -17,9 +17,9 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
-    <Authors>NotEnjoyingThis</Authors>
-    <Product>Ratings &amp; Recommendations</Product>
-    <RepositoryUrl>https://github.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations</RepositoryUrl>
+    <Authors>snskArora; NotEnjoyingThis (upstream)</Authors>
+    <Product>For You</Product>
+    <RepositoryUrl>https://github.com/snskArora/jellyfin-plugin-foryou</RepositoryUrl>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
   </PropertyGroup>
 

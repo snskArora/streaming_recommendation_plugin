@@ -10,7 +10,7 @@ deliberate deviations are listed in [docs/NOTES.md](docs/NOTES.md) → "Deviazio
 at every milestone). API findings (10.11 vs 12 signatures, selectors) also go in docs/NOTES.md.
 
 ## Fixed identifiers — NEVER change
-- Plugin GUID: **`4d56ae7e-38cb-431c-bff8-e135c2087aa5`** (Plugin.cs, build.yaml, meta.json, manifest.json, configPage.html, tests)
+- Plugin GUID: **`ddcab9c0-59ec-4174-8b9b-c4e2558976a4`** (Plugin.cs, build.yaml, meta.json, manifest.json, configPage.html, tests)
 - Assembly / technical name: `Jellyfin.Plugin.RatingsRecs`; catalog name "Ratings & Recommendations"
 - Repository: https://github.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations (GPL-3.0)
 - Manifest URL: https://raw.githubusercontent.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations/main/manifest.json
