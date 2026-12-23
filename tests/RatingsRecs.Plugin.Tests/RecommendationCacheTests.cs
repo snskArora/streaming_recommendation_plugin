@@ -156,6 +156,6 @@ public sealed class RecommendationCacheTests : IDisposable
 
     private sealed class FixedConfig : IPluginConfigProvider
     {
-        public PluginConfiguration Current { get; } = new();
+        public PluginConfiguration Current { get; } = new() { IncludedLibraryIds = ["library"] };
     }
 }

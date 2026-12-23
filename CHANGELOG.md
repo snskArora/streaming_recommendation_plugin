@@ -10,6 +10,22 @@ Write it for Jellyfin users: what changes for them, in plain words. Put develope
 
 ## [Unreleased]
 
+### Added
+- Settings → Libraries: tick the libraries the plugin works in. Recommendations, "More like this", "Watched, to rate"
+  and the rating selector only use titles from those libraries; everywhere else the Favorites heart stays.
+  **After installing or updating, tick your libraries: until one is ticked, nothing is recommended.**
+
+### Changed
+- The four ratings are now called Dislike, Okay okay, Like and Super like (English). Italian names are unchanged.
+- Okay okay counts as mildly positive (+0.5 instead of −1). Titles rated Okay okay are no longer left out of
+  "More like this", and the rating no longer removes the heart. It has a neutral face icon instead of a thumbs-down.
+- Super like no longer adds the title to Favorites by default. You can turn this back on in the settings.
+- Watching a title to the end without rating it counts a little less (+0.25 instead of +0.5).
+- These are new defaults: a server that already saved the plugin settings keeps its values.
+
+### For developers
+- CI and release workflows run on Node 26.
+
 ## [1.0.3] - 2026-12-03
 
 ### Changed

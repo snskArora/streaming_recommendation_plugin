@@ -17,7 +17,7 @@ public sealed record NativeMirrorPlan(double? Rating, bool? IsFavorite)
     {
         null => new NativeMirrorPlan(null, null),
         RatingLevels.Hate => new NativeMirrorPlan(RatingLevels.ToNativeRating(RatingLevels.Hate), false),
-        RatingLevels.Watchable => new NativeMirrorPlan(RatingLevels.ToNativeRating(RatingLevels.Watchable), false),
+        RatingLevels.Watchable => new NativeMirrorPlan(RatingLevels.ToNativeRating(RatingLevels.Watchable), null),
         RatingLevels.Good => new NativeMirrorPlan(RatingLevels.ToNativeRating(RatingLevels.Good), null),
         RatingLevels.Amazing => new NativeMirrorPlan(RatingLevels.ToNativeRating(RatingLevels.Amazing), amazingSetsFavorite ? true : null),
         _ => throw new System.ArgumentOutOfRangeException(nameof(level), level, "Not a rating level."),

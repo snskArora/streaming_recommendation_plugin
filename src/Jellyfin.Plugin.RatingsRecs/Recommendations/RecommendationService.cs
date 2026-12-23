@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.RatingsRecs.Compat;
 using Jellyfin.Plugin.RatingsRecs.Configuration;
+using Jellyfin.Plugin.RatingsRecs.Libraries;
 using Jellyfin.Plugin.RatingsRecs.Ratings;
 using MediaBrowser.Controller.Entities.TV;
 using Microsoft.Extensions.Logging;
@@ -174,7 +175,9 @@ public sealed class RecommendationService : IDisposable
         var now = _clock.GetUtcNow().UtcDateTime;
         var mode = SeriesModes.Effective(config, _store.GetPreferences(user.Id));
         var settings = EngineSettingsFactory.From(config);
-        var snapshot = _snapshots.Build(user, SeriesModes.SeasonsRateable(mode), settings, libraryEpisodes);
+        var snapshot = LibraryScope.HasSelection(config)
+            ? _snapshots.Build(user, SeriesModes.SeasonsRateable(mode), settings, libraryEpisodes)
+            : new LibrarySnapshot([], new Dictionary<Guid, string>(), []);
         cancellationToken.ThrowIfCancellationRequested();
         var stored = _store.GetAll(user.Id);
         var signals = SignalBuilder.Build(stored, snapshot.Facts, config, now);

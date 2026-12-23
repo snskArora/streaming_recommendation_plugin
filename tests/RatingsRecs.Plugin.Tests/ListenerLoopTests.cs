@@ -39,7 +39,7 @@ public sealed class ListenerLoopTests : IDisposable
         _userData = new EventRaisingUserData((UserDataEvents)(object)manager);
         _mirror = new NativeMirror(_userData, guard, _config, NullLogger<NativeMirror>.Instance);
         var scheduler = new RecomputeScheduler(null!, _store, null!, NullLogger<RecomputeScheduler>.Instance);
-        _listener = new UserDataListener(manager, _store, guard, _config, scheduler, NullLogger<UserDataListener>.Instance);
+        _listener = new UserDataListener(manager, _store, guard, _config, scheduler, new Jellyfin.Plugin.RatingsRecs.Libraries.LibraryScope(null!, _config), NullLogger<UserDataListener>.Instance);
         _listener.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
     }
 
@@ -99,7 +99,7 @@ public sealed class ListenerLoopTests : IDisposable
 
     private sealed class FixedConfig : IPluginConfigProvider
     {
-        public PluginConfiguration Current { get; } = new();
+        public PluginConfiguration Current { get; } = new() { AmazingSetsFavorite = true };
     }
 
     // Jellyfin raises UserDataSaved inside SaveUserData, on the saving thread.

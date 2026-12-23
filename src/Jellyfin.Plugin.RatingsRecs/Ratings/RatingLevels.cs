@@ -37,7 +37,7 @@ public static class RatingLevels
     public static double ToNativeRating(int level) => level switch
     {
         Hate => 2,
-        Watchable => 4,
+        Watchable => 5,
         Good => 7,
         Amazing => 10,
         _ => throw new ArgumentOutOfRangeException(nameof(level), level, "Not a rating level."),

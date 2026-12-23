@@ -19,7 +19,7 @@ public sealed class NativeMirrorAndSignalsTests : IDisposable
     // Table of docs/DESIGN.md section 4: Likes is derived by Jellyfin from Rating (>= 6.5).
     [Theory]
     [InlineData(-3, 2.0, false, false)]
-    [InlineData(-1, 4.0, false, false)]
+    [InlineData(-1, 5.0, false, null)]
     [InlineData(1, 7.0, true, null)]
     [InlineData(3, 10.0, true, true)]
     public void MirrorPlan_MatchesTheDesignTable(int level, double rating, bool likes, bool? favorite)
@@ -29,6 +29,17 @@ public sealed class NativeMirrorAndSignalsTests : IDisposable
         Assert.Equal(rating, plan.Rating);
         Assert.Equal(likes, plan.Rating >= 6.5);
         Assert.Equal(favorite, plan.IsFavorite);
+    }
+
+    [Fact]
+    public void Defaults_SuperLikeAddsNoFavourite_OkayOkayIsMildlyPositive()
+    {
+        var config = new Jellyfin.Plugin.RatingsRecs.Configuration.PluginConfiguration();
+
+        Assert.False(config.AmazingSetsFavorite);
+        Assert.Equal(0.5, config.ValueWatchable);
+        Assert.Equal(0.25, config.ImplicitWatchedValue);
+        Assert.Equal(-0.5, config.ImplicitAbandonedValue);
     }
 
     [Fact]

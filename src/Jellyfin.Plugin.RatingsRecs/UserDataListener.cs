@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
 using Jellyfin.Plugin.RatingsRecs.Configuration;
+using Jellyfin.Plugin.RatingsRecs.Libraries;
 using Jellyfin.Plugin.RatingsRecs.Ratings;
 using Jellyfin.Plugin.RatingsRecs.Recommendations;
 using MediaBrowser.Controller.Entities;
@@ -25,6 +26,7 @@ public sealed class UserDataListener : IHostedService
     private readonly SelfWriteGuard _guard;
     private readonly IPluginConfigProvider _config;
     private readonly RecomputeScheduler _scheduler;
+    private readonly LibraryScope _scope;
     private readonly ILogger<UserDataListener> _logger;
 
     /// <summary>
@@ -35,14 +37,16 @@ public sealed class UserDataListener : IHostedService
     /// <param name="guard">The self-write guard.</param>
     /// <param name="config">The configuration.</param>
     /// <param name="scheduler">The recompute scheduler.</param>
+    /// <param name="scope">The library scope.</param>
     /// <param name="logger">The logger.</param>
-    public UserDataListener(IUserDataManager userDataManager, IRatingStore store, SelfWriteGuard guard, IPluginConfigProvider config, RecomputeScheduler scheduler, ILogger<UserDataListener> logger)
+    public UserDataListener(IUserDataManager userDataManager, IRatingStore store, SelfWriteGuard guard, IPluginConfigProvider config, RecomputeScheduler scheduler, LibraryScope scope, ILogger<UserDataListener> logger)
     {
         _userDataManager = userDataManager;
         _store = store;
         _guard = guard;
         _config = config;
         _scheduler = scheduler;
+        _scope = scope;
         _logger = logger;
     }
 
@@ -118,7 +122,7 @@ public sealed class UserDataListener : IHostedService
             }
 
             var itemType = RateableItems.GetItemType(e.Item);
-            if (itemType is null)
+            if (itemType is null || !_scope.Includes(e.Item))
             {
                 return;
             }

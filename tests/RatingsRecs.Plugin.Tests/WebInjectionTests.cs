@@ -78,7 +78,7 @@ public class WebInjectionTests
         Assert.Equal("Capolavoro", root.GetProperty("levelNames").GetProperty("3").GetString());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("levelNames").GetProperty("-3").ValueKind);
         Assert.Equal("Detesto", root.GetProperty("strings").GetProperty("it").GetProperty("level.-3").GetString());
-        Assert.Equal("Hate it", root.GetProperty("strings").GetProperty("en").GetProperty("level.-3").GetString());
+        Assert.Equal("Dislike", root.GetProperty("strings").GetProperty("en").GetProperty("level.-3").GetString());
         Assert.Contains("MutationObserver", script, StringComparison.Ordinal);
     }
 

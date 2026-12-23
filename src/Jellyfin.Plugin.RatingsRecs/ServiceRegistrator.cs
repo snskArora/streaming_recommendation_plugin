@@ -6,6 +6,7 @@ using Jellyfin.Plugin.RatingsRecs.Compat;
 using Jellyfin.Plugin.RatingsRecs.Configuration;
 using Jellyfin.Plugin.RatingsRecs.Home;
 using Jellyfin.Plugin.RatingsRecs.Hooks;
+using Jellyfin.Plugin.RatingsRecs.Libraries;
 using Jellyfin.Plugin.RatingsRecs.Ratings;
 using Jellyfin.Plugin.RatingsRecs.Recommendations;
 using Jellyfin.Plugin.RatingsRecs.Web;
@@ -37,7 +38,9 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<IPluginConfigProvider, PluginConfigProvider>();
         serviceCollection.AddSingleton<SelfWriteGuard>();
 
-        serviceCollection.AddSingleton<ILibraryGateway, JellyfinLibraryGateway>();
+        serviceCollection.AddSingleton<JellyfinLibraryGateway>();
+        serviceCollection.AddSingleton(sp => new LibraryScope(sp.GetRequiredService<JellyfinLibraryGateway>(), sp.GetRequiredService<IPluginConfigProvider>()));
+        serviceCollection.AddSingleton<ILibraryGateway>(sp => new ScopedLibraryGateway(sp.GetRequiredService<JellyfinLibraryGateway>(), sp.GetRequiredService<LibraryScope>()));
         serviceCollection.AddSingleton<IUserDataGateway, JellyfinUserDataGateway>();
         serviceCollection.AddSingleton<IUserGateway, JellyfinUserGateway>();
 

@@ -1,8 +1,8 @@
 {
-  "level.-3": "Hate it",
-  "level.-1": "Watchable",
-  "level.1": "Good",
-  "level.3": "Amazing",
+  "level.-3": "Dislike",
+  "level.-1": "Okay okay",
+  "level.1": "Like",
+  "level.3": "Super like",
   "rate": "Rate",
   "notRated": "Not rated",
   "currentRating": "Your rating: {0}",

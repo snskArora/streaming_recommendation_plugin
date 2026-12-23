@@ -47,17 +47,18 @@ All screenshots come from a test server with a fictional library (Jellyfin 12, M
 1. Add the two repositories in **Dashboard → Plugins → Manage Repositories** (URLs in [Installation](#installation)).
 2. Install **File Transformation** and **Ratings & Recommendations** from **Dashboard → Plugins → Available**.
 3. Restart Jellyfin.
-4. Reload the web client with **Ctrl+F5**.
-5. Open a movie, pick a thumb, then check the home screen and the **For you** page.
+4. Open the plugin settings, tick your libraries under **Libraries** and save. Until one is ticked, nothing is recommended.
+5. Reload the web client with **Ctrl+F5**.
+6. Open a movie, pick a thumb, then check the home screen and the **For you** page.
 
 ## How it works
 
 | Level | Value | What it means |
 |---|---|---|
-| Hate it | −3 | Show me less of this |
-| Watchable | −1 | Not for me |
-| Good | +1 | I liked it |
-| Amazing | +3 | More like this, please |
+| Dislike | −3 | Show me less of this |
+| Okay okay | +0.5 | Fine, nothing special |
+| Like | +1 | I liked it |
+| Super like | +3 | More like this, please |
 
 - **Rate on the item page.** The thumbs selector replaces the heart on movie and series pages.
   It is the only place where you give, change or remove a rating.
@@ -69,8 +70,9 @@ All screenshots come from a test server with a fictional library (Jellyfin 12, M
   The "For you" page tells you how many ratings are left.
 - **"Watched, to rate".** This row lists what you watched but have not rated yet, newest first.
   It includes what you watched before installing the plugin.
-- **Favorites.** Amazing also adds the title to your Favorites (you can turn this off).
-  A heart set in a TV or mobile app counts as Amazing (+3).
+- **Favorites.** A rating leaves your Favorites alone, except Dislike, which removes the heart.
+  Super like can add the title to your Favorites if you turn that on in the settings.
+  A heart set in a TV or mobile app counts as Super like (+3).
 - **When it updates.** Recommendations are recomputed after you finish a movie or an episode, and every 6 hours.
 
 The full design, with the formulas, is in [docs/DESIGN.md](docs/DESIGN.md).
@@ -171,7 +173,7 @@ Jellyfin 12 can rank the "More like this" lists with each user's taste. These li
 The plugin puts its provider first in the similar item providers of those libraries.
 To go back to Jellyfin's lists, untick the library and save.
 
-**Rule:** titles you rated Hate it or Watchable are left out.
+**Rule:** titles you rated Dislike are left out.
 **Exception:** in a library with fewer titles than the list asks for, they come last instead.
 
 Jellyfin's "Because you watched…" movie rows are not changed.
@@ -196,11 +198,13 @@ On Jellyfin 12, use "More like this" above instead.
 
 Open **Dashboard → Plugins → Ratings & Recommendations**.
 
+- **Libraries:** the libraries the plugin works in. Titles from other libraries are never rated, recommended or listed,
+  and keep the Favorites heart. With nothing ticked, nothing is recommended.
 - **Ratings:** names and values of the 4 levels, the Favorites behavior, implicit signals and the TV series rating mode.
 - **Delivery:** home rows, row sizes, the "For you" menu entry, the Jellyfin 12 provider and the 10.11 suggestions.
 - **Engine:** how much each kind of feature counts, and the three settings below. Changes apply at the next
   recomputation.
-- **Tools:** import Favorites as Amazing, export or import ratings as CSV, recompute now and preview a user's
+- **Tools:** import Favorites as Super like, export or import ratings as CSV, recompute now and preview a user's
   recommendations.
 
 | Setting | Help text on the settings page |

@@ -208,7 +208,7 @@ public sealed class RecommendationPresenter
         }
 
         // Ratings given since the last computation count too: a negatively rated item never appears.
-        var negative = _store.GetAll(user.Id).Where(r => r.Value < 0).Select(r => r.ItemId).ToHashSet();
+        var negative = LiveNegatives(user.Id).Keys.ToHashSet();
         var take = Math.Clamp(limit, 1, MaxLimit);
         var page = new List<(BaseItem Item, ExplanationDto Explanation)>();
         foreach (var scored in global::RatingsRecs.Engine.SimilarRanker.Rank(cached.Context, itemId, take + negative.Count + 10))
@@ -263,7 +263,7 @@ public sealed class RecommendationPresenter
         }
 
         var exclude = excludeIds is null ? [] : excludeIds.ToHashSet();
-        var liveNegatives = _store.GetAll(user.Id).Where(r => r.Value < 0).ToDictionary(r => r.ItemId, r => (double)r.Value);
+        var liveNegatives = LiveNegatives(user.Id);
         // No upper cap: what we leave out Jellyfin fills with providers that ignore ratings (docs/REVIEW.md PROV-7).
         var take = Math.Max(limit, 1);
         var items = new List<BaseItem>();
@@ -305,8 +305,17 @@ public sealed class RecommendationPresenter
             return null;
         }
 
-        var liveNegatives = _store.GetAll(user.Id).Where(r => r.Value < 0).ToDictionary(r => r.ItemId, r => (double)r.Value);
+        var liveNegatives = LiveNegatives(user.Id);
         return global::RatingsRecs.Engine.TasteOrder.Order(cached.Context, itemIds, liveNegatives);
+    }
+
+    private Dictionary<Guid, double> LiveNegatives(Guid userId)
+    {
+        var config = _config.Current;
+        return _store.GetAll(userId)
+            .Select(r => (r.ItemId, Score: EngineSettingsFactory.LevelValue(config, r.Value)))
+            .Where(r => r.Score < 0)
+            .ToDictionary(r => r.ItemId, r => r.Score);
     }
 
     private BaseItem? Visible(User user, Guid id)

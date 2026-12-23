@@ -16,6 +16,10 @@ docker/.env
 docker/.data/
 docker/sample-library/
 
+# Decision logs (local only)
+decision.md
+pad.md
+
 # OS
 Thumbs.db
 .DS_Store

@@ -33,6 +33,12 @@
                     </div>
 
                     <div class="verticalSection">
+                        <h3 class="sectionTitle" data-rr-i18n="section.libraries"></h3>
+                        <div class="fieldDescription" data-rr-i18n="libraries.hint"></div>
+                        <div id="rrIncludedLibraries"></div>
+                    </div>
+
+                    <div class="verticalSection">
                         <h3 class="sectionTitle" data-rr-i18n="section.ratings"></h3>
                         <div id="rrLevels"></div>
                         <div class="checkboxContainer checkboxContainer-withDescription">
@@ -309,7 +315,15 @@
                 }
 
                 function renderSimilarLibraries(folders, selectedIds) {
-                    var container = q('#rrSimilarLibraries');
+                    renderLibraries('#rrSimilarLibraries', 'rrSimilarLibrary', folders, selectedIds);
+                }
+
+                function renderIncludedLibraries(folders, selectedIds) {
+                    renderLibraries('#rrIncludedLibraries', 'rrIncludedLibrary', folders, selectedIds);
+                }
+
+                function renderLibraries(target, className, folders, selectedIds) {
+                    var container = q(target);
                     container.innerHTML = '';
                     var selected = (selectedIds || []).map(normalize);
                     folders.filter(function (f) {
@@ -322,7 +336,7 @@
                         var input = document.createElement('input');
                         input.type = 'checkbox';
                         input.setAttribute('is', 'emby-checkbox');
-                        input.className = 'rrSimilarLibrary';
+                        input.className = className;
                         input.setAttribute('data-id', normalize(f.ItemId));
                         input.checked = selected.indexOf(normalize(f.ItemId)) !== -1;
                         var span = document.createElement('span');
@@ -424,6 +438,7 @@
                         renderUsers(results[2]);
                         renderStatus(results[3]);
                         renderSimilarLibraries(results[4], results[0].SimilarProviderLibraryIds);
+                        renderIncludedLibraries(results[4], results[0].IncludedLibraryIds);
                         Dashboard.hideLoadingMsg();
                     }, function () {
                         Dashboard.hideLoadingMsg();
@@ -457,6 +472,11 @@
                         config.SimilarRowSize = Math.max(1, Math.round(readNumber('#rrSimilarRowSize', config.SimilarRowSize)));
                         config.ShowSimilarRow = q('#rrShowSimilarRow').checked;
                         config.ShowMenuEntry = q('#rrShowMenuEntry').checked;
+                        var included = page.querySelectorAll('.rrIncludedLibrary');
+                        if (included.length) {
+                            config.IncludedLibraryIds = Array.prototype.filter.call(included, function (c) { return c.checked; })
+                                .map(function (c) { return c.getAttribute('data-id'); });
+                        }
                         if (!q('#rrSimilarProviderBlock').hidden) {
                             config.SimilarProviderLibraryIds = Array.prototype.filter.call(page.querySelectorAll('.rrSimilarLibrary'), function (c) { return c.checked; })
                                 .map(function (c) { return c.getAttribute('data-id'); });

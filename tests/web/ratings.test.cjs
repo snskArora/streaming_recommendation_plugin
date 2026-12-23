@@ -215,3 +215,12 @@ test('WEB-2: a failed answer is requested again after the back-off', { timeout: 
     await until(() => env.count(/RatingsRecs\/Similar\//) > 1, 7000);
     assert.equal(env.count(/RatingsRecs\/Similar\//), 2);
 });
+
+test('scope: an item outside the included libraries keeps its heart and gets no selector', async (t) => {
+    const route = (m, u) => (/RatingsRecs\/Ratings\?itemIds=/.test(u) ? { status: 200, body: [{ itemId: ITEM, value: null, inScope: false }] } : detailRoute(m, u));
+    const env = load(t, { hash: '#/details?id=' + ITEM + '&serverId=server1', page: DETAIL_PAGE, route });
+    await until(() => env.document.querySelector('.mainDetailButtons [data-rr-skip]'));
+    assert.equal(env.document.querySelector('.mainDetailButtons .rr-rating'), null);
+    assert.equal(env.document.querySelector('.mainDetailButtons .rr-hidden-heart'), null);
+    assert.equal(env.state.ratings[ITEM], false);
+});

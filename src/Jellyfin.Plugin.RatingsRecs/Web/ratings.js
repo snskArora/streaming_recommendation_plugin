@@ -20,13 +20,15 @@
     var RATINGS_TTL_MS = 5 * 60000;
     var LEVELS = [
         { value: -3, cls: 'hate', icon: 'down2' },
-        { value: -1, cls: 'watchable', icon: 'down' },
+        { value: -1, cls: 'watchable', icon: 'neutral' },
         { value: 1, cls: 'good', icon: 'up' },
         { value: 3, cls: 'amazing', icon: 'up2' }
     ];
     // Monochrome outline thumb drawn with a thick stroke (no fill, no colours): readable down to badge size,
     // also when two are drawn side by side ("Hate it" / "Amazing").
     var THUMB_UP = 'M7.5 10.5l3.4-6.6c.2-.5.7-.8 1.2-.8 1.2 0 2.1 1.1 1.9 2.3L13.6 9h5.3c1.3 0 2.2 1.2 1.9 2.5l-1.5 6.3c-.3 1.3-1.4 2.2-2.7 2.2H7.5zM3.2 10.5h4.3V20H3.2z';
+
+    var NEUTRAL_FACE = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8.8 9.6v.4M15.2 9.6v.4M8.5 15h7';
 
     /*
      * DOM adapters. Verified on 10.11.11 (Legacy) and 12.4 (Legacy and Modern): the item detail page and the
@@ -337,7 +339,8 @@
                 }
             });
             (list || []).forEach(function (rating) {
-                state.ratings[normId(rating.itemId)] = rating.value;
+                // false = outside the libraries the plugin works in: no widget, no badge, the heart stays.
+                state.ratings[normId(rating.itemId)] = rating.inScope === false ? false : rating.value;
             });
             batch.forEach(refreshItem);
         }, function (err) {
@@ -346,6 +349,23 @@
                 state.waitUntil['r:' + id] = Date.now() + 60000;
             });
             log('could not load ratings:', err && err.message);
+        });
+    }
+
+    function inScope(id) {
+        if (Object.prototype.hasOwnProperty.call(state.ratings, id)) {
+            return Promise.resolve(state.ratings[id] !== false);
+        }
+
+        return request('GET', 'Ratings?itemIds=' + id).then(function (list) {
+            var found = (list || [])[0];
+            if (!Object.prototype.hasOwnProperty.call(state.ratings, id)) {
+                state.ratings[id] = found ? (found.inScope === false ? false : found.value) : null;
+            }
+
+            return state.ratings[id] !== false;
+        }, function () {
+            return true;
         });
     }
 
@@ -372,6 +392,7 @@
         switch (kind) {
             case 'up': return svg(THUMB_UP, false);
             case 'down': return svg(THUMB_UP, true);
+            case 'neutral': return svg(NEUTRAL_FACE, false);
             case 'up2': return '<span class="rr-double">' + svg(THUMB_UP, false) + svg(THUMB_UP, false) + '</span>';
             case 'down2': return '<span class="rr-double">' + svg(THUMB_UP, true) + svg(THUMB_UP, true) + '</span>';
             default: return '<span class="rr-empty">' + svg(THUMB_UP, false) + '</span>';
@@ -469,6 +490,13 @@
 
         var cards = document.querySelectorAll('[data-rr-card="' + itemId + '"]');
         for (var j = 0; j < cards.length; j++) {
+            if (state.ratings[itemId] === false) {
+                var kept = cards[j].querySelectorAll('.rr-hidden-heart');
+                for (var k = 0; k < kept.length; k++) {
+                    kept[k].classList.remove('rr-hidden-heart');
+                }
+            }
+
             renderBadge(cards[j]);
         }
     }
@@ -891,6 +919,8 @@
 
         heart.setAttribute('data-rr-pending', itemId);
         getItemType(itemId).then(function (type) {
+            return isRateable(type) ? inScope(itemId).then(function (ok) { return ok ? type : null; }) : type;
+        }).then(function (type) {
             heart.removeAttribute('data-rr-pending');
             heart.setAttribute('data-rr-item', itemId);
             var sibling = heart.nextElementSibling;
@@ -1020,7 +1050,10 @@
 
             var owner = heart.closest ? heart.closest('.card') : null;
             var heartType = heart.getAttribute('data-itemtype') || (owner && owner.getAttribute('data-type'));
-            if (isRateable(heartType)) {
+            var ownerId = owner ? normId(owner.getAttribute('data-id')) : null;
+            if (ownerId && state.ratings[ownerId] === false) {
+                heart.classList.remove('rr-hidden-heart');
+            } else if (isRateable(heartType)) {
                 heart.classList.add('rr-hidden-heart');
             }
         }

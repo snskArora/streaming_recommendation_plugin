@@ -47,6 +47,13 @@ public sealed record RatingDto
     public DateTime? UpdatedUtc { get; init; }
 
     /// <summary>
+    /// Gets <c>false</c> when the item is outside the libraries the plugin works in; left out otherwise.
+    /// </summary>
+    [JsonPropertyName("inScope")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? InScope { get; init; }
+
+    /// <summary>
     /// Builds the DTO of an item.
     /// </summary>
     /// <param name="itemId">The item id.</param>

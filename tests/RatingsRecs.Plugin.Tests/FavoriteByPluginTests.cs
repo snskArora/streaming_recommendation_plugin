@@ -59,6 +59,19 @@ public sealed class FavoriteByPluginTests : IDisposable
     }
 
     [Fact]
+    public void OkayOkay_LeavesTheUsersHeart_DislikeClearsIt()
+    {
+        _userData.Data.IsFavorite = true;
+
+        _service.Set(_user, _movie.Id, RatingLevels.Watchable, out _);
+        Assert.True(_userData.Data.IsFavorite);
+        Assert.Equal(5, _userData.Data.Rating);
+
+        _service.Set(_user, _movie.Id, RatingLevels.Hate, out _);
+        Assert.False(_userData.Data.IsFavorite);
+    }
+
+    [Fact]
     public void AFavouriteFromBeforeTheRating_Stays()
     {
         _userData.Data.IsFavorite = true;
@@ -214,6 +227,6 @@ public sealed class FavoriteByPluginTests : IDisposable
 
     private sealed class FixedConfig : IPluginConfigProvider
     {
-        public PluginConfiguration Current { get; } = new();
+        public PluginConfiguration Current { get; } = new() { AmazingSetsFavorite = true };
     }
 }

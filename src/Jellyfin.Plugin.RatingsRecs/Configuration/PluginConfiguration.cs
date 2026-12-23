@@ -43,7 +43,7 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>
     /// Gets or sets the profile value of the "Watchable" level.
     /// </summary>
-    public double ValueWatchable { get; set; } = -1;
+    public double ValueWatchable { get; set; } = 0.5;
 
     /// <summary>
     /// Gets or sets the profile value of the "Good" level.
@@ -58,7 +58,7 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>
     /// Gets or sets a value indicating whether an "Amazing" rating adds the item to Favourites.
     /// </summary>
-    public bool AmazingSetsFavorite { get; set; } = true;
+    public bool AmazingSetsFavorite { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether a Favourite set by another client (without thumbs) counts as an implicit rating.
@@ -73,7 +73,7 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>
     /// Gets or sets the implicit value of an item watched to the end without a rating.
     /// </summary>
-    public double ImplicitWatchedValue { get; set; } = 0.5;
+    public double ImplicitWatchedValue { get; set; } = 0.25;
 
     /// <summary>
     /// Gets or sets the implicit value of an abandoned item (progress below 20%, idle for 30+ days).
@@ -120,6 +120,11 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
 #pragma warning disable CA1819 // XML-serialized configuration: arrays are the format Jellyfin uses for plugin settings.
     public string[] SimilarProviderLibraryIds { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the libraries the plugin works in. Empty = nothing is recommended.
+    /// </summary>
+    public string[] IncludedLibraryIds { get; set; } = [];
 #pragma warning restore CA1819
 
     /// <summary>Gets or sets the genre weight α.</summary>

@@ -33,16 +33,21 @@ public sealed class PresenterVisibilityTests : IDisposable
     private readonly Movie _watchedHidden = new() { Id = Guid.NewGuid(), Name = "WatchedHidden", Genres = ["War"] };
     private readonly Movie _watchedShown = new() { Id = Guid.NewGuid(), Name = "WatchedShown", Genres = ["War"] };
     private readonly HidingLibrary _library;
+    private readonly RatingStore _store;
+    private readonly FixedConfig _config = new();
     private readonly RecommendationPresenter _presenter;
+    private readonly RecommendationService _service;
 
     public PresenterVisibilityTests()
     {
         _library = new HidingLibrary([_liked, _hidden, _shown, _watchedHidden, _watchedShown], [_watchedHidden, _watchedShown]);
-        var store = new RatingStore(_dir.Path, NullLogger<RatingStore>.Instance, TimeProvider.System);
+        _store = new RatingStore(_dir.Path, NullLogger<RatingStore>.Instance, TimeProvider.System);
+        var store = _store;
         store.SetExplicit(_user.Id, _liked.Id, "Movie", RatingLevels.Amazing);
-        var config = new FixedConfig();
+        var config = _config;
         var service = new RecommendationService(new OneUser(_user), store, new LibrarySnapshotBuilder(_library, new NullUserData()), new ProfileItemCache(System.IO.Path.Combine(_dir.Path, "profile-items.json"), NullLogger<ProfileItemCache>.Instance), config, TimeProvider.System, NullLogger<RecommendationService>.Instance);
         service.ComputeAllAsync(null, CancellationToken.None).GetAwaiter().GetResult();
+        _service = service;
         var scheduler = new RecomputeScheduler(service, store, null!, NullLogger<RecomputeScheduler>.Instance);
         _presenter = new RecommendationPresenter(service, scheduler, _library, new NullUserData(), store, IdDtos.Create(), config);
 
@@ -51,7 +56,11 @@ public sealed class PresenterVisibilityTests : IDisposable
         _library.Hidden.Add(_watchedHidden.Id);
     }
 
-    public void Dispose() => _dir.Dispose();
+    public void Dispose()
+    {
+        _service.Dispose();
+        _dir.Dispose();
+    }
 
     [Fact]
     public void Recommendations_LeaveOutHiddenItems()
@@ -84,6 +93,40 @@ public sealed class PresenterVisibilityTests : IDisposable
         var ids = _presenter.ProviderItems(_user, _liked, 50, null)!.Select(i => i.Id).ToList();
         Assert.Contains(_shown.Id, ids);
         Assert.DoesNotContain(_hidden.Id, ids);
+    }
+
+    [Fact]
+    public void OkayOkayGivenAfterTheComputation_StaysInSimilar_DislikeDoesNot()
+    {
+        _store.SetExplicit(_user.Id, _shown.Id, "Movie", RatingLevels.Watchable);
+        Assert.Contains(_shown.Id, _presenter.Similar(_user, _liked.Id, 50)!.Items.Select(i => i.Id));
+        Assert.Contains(_shown.Id, _presenter.ProviderItems(_user, _liked, 50, null)!.Select(i => i.Id));
+        Assert.Contains(_shown.Id, _presenter.ReorderByTaste(_user, [_shown.Id])!);
+
+        _store.SetExplicit(_user.Id, _shown.Id, "Movie", RatingLevels.Hate);
+        Assert.DoesNotContain(_shown.Id, _presenter.Similar(_user, _liked.Id, 50)!.Items.Select(i => i.Id));
+        Assert.DoesNotContain(_shown.Id, _presenter.ReorderByTaste(_user, [_shown.Id])!);
+    }
+
+    [Fact]
+    public async Task NoLibrarySelected_NothingIsRecommended()
+    {
+        _config.Current.IncludedLibraryIds = [];
+        await _service.ComputeAllAsync(null, CancellationToken.None);
+
+        Assert.Empty(_presenter.Recommendations(_user, 50, 0, null).Items);
+        Assert.Empty(_presenter.RateThese(_user, 50).Items);
+        Assert.Empty(_presenter.Similar(_user, _liked.Id, 50)?.Items ?? []);
+        Assert.Empty(_presenter.ProviderItems(_user, _liked, 50, null) ?? []);
+    }
+
+    [Fact]
+    public void OkayOkayWithANegativeConfiguredScore_IsLeftOutOfSimilar()
+    {
+        _config.Current.ValueWatchable = -1;
+        _store.SetExplicit(_user.Id, _shown.Id, "Movie", RatingLevels.Watchable);
+
+        Assert.DoesNotContain(_shown.Id, _presenter.Similar(_user, _liked.Id, 50)!.Items.Select(i => i.Id));
     }
 
     private sealed class HidingLibrary(IReadOnlyList<BaseItem> all, IReadOnlyList<BaseItem> played) : ILibraryGateway
@@ -129,7 +172,7 @@ public sealed class PresenterVisibilityTests : IDisposable
 
     private sealed class FixedConfig : IPluginConfigProvider
     {
-        public PluginConfiguration Current { get; } = new();
+        public PluginConfiguration Current { get; } = new() { IncludedLibraryIds = ["library"] };
     }
 
     // IDtoService differs between 10.11 and 12: a proxy answers GetBaseItemDtos with the ids only, on both.

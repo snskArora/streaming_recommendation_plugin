@@ -7,6 +7,8 @@ using System.Net.Mime;
 using System.Text;
 using System.Threading.Tasks;
 using Jellyfin.Database.Implementations.Entities;
+using Jellyfin.Plugin.RatingsRecs.Compat;
+using Jellyfin.Plugin.RatingsRecs.Libraries;
 using Jellyfin.Plugin.RatingsRecs.Ratings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -31,14 +33,20 @@ public class RatingsController : ControllerBase
 
     private readonly RatingsService _ratings;
     private readonly RequestUserResolver _resolver;
+    private readonly ILibraryGateway _library;
+    private readonly LibraryScope _scope;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RatingsController"/> class.
     /// </summary>
     /// <param name="ratings">The ratings service.</param>
     /// <param name="resolver">The request user resolver.</param>
-    public RatingsController(RatingsService ratings, RequestUserResolver resolver)
+    /// <param name="library">The library gateway.</param>
+    /// <param name="scope">The library scope.</param>
+    public RatingsController(RatingsService ratings, RequestUserResolver resolver, ILibraryGateway library, LibraryScope scope)
     {
+        _library = library;
+        _scope = scope;
         _ratings = ratings;
         _resolver = resolver;
     }
@@ -60,11 +68,14 @@ public class RatingsController : ControllerBase
             return error!;
         }
 
-        return RatingDto.From(itemId, _ratings.Get(user.Id, itemId));
+        return OutOfScope([itemId]).Count > 0
+            ? new RatingDto { ItemId = itemId, InScope = false }
+            : RatingDto.From(itemId, _ratings.Get(user.Id, itemId));
     }
 
     /// <summary>
-    /// Gets the ratings of several items (for cards). Only rated items are returned.
+    /// Gets the ratings of several items (for cards). Only rated items are returned, plus one entry with
+    /// <c>inScope: false</c> for each item outside the libraries the plugin works in.
     /// </summary>
     /// <param name="itemIds">Comma-separated item ids (max 200).</param>
     /// <param name="userId">Optional target user (administrators only).</param>
@@ -96,7 +107,32 @@ public class RatingsController : ControllerBase
             return Problem(statusCode: StatusCodes.Status400BadRequest, detail: "At most " + MaxBulkIds.ToString(CultureInfo.InvariantCulture) + " item ids per request.");
         }
 
-        return _ratings.GetMany(user.Id, ids).Values.Select(e => RatingDto.From(e.ItemId, e)).ToList();
+        var outside = OutOfScope(ids);
+        return _ratings.GetMany(user.Id, ids).Values
+            .Where(e => !outside.Contains(e.ItemId))
+            .Select(e => RatingDto.From(e.ItemId, e))
+            .Concat(outside.Select(id => new RatingDto { ItemId = id, InScope = false }))
+            .ToList();
+    }
+
+    private HashSet<Guid> OutOfScope(IReadOnlyList<Guid> ids)
+    {
+        var outside = new HashSet<Guid>();
+        if (!_scope.Active)
+        {
+            return outside;
+        }
+
+        var memo = new Dictionary<Guid, bool>();
+        foreach (var id in ids)
+        {
+            if (_library.GetItem(id) is { } item && !_scope.Includes(item, memo))
+            {
+                outside.Add(id);
+            }
+        }
+
+        return outside;
     }
 
     /// <summary>
