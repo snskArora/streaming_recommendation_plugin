@@ -48,7 +48,7 @@ test('release notes are the section of the version', () => {
 });
 
 test('builds and target ABIs come from build.yaml', () => {
-    assert.deepEqual(readBuilds(readFileSync(new URL('../build.yaml', import.meta.url), 'utf8')), builds.map((b) => ({ ...b })));
+    assert.deepEqual(readBuilds(readFileSync(new URL('../build.yaml', import.meta.url), 'utf8')), [{ id: 'jf12', targetAbi: '12.0.0.0' }]);
 });
 
 test('new versions go on top, Jellyfin 12 first, old versions are kept', () => {

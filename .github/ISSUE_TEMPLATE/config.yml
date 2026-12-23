@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Questions and ideas
-    url: https://github.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations/discussions
+    url: https://github.com/snskArora/streaming_recommendation_plugin/discussions
     about: Ask how something works or share an idea in Discussions.
   - name: Security vulnerability
-    url: https://github.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations/security/advisories/new
+    url: https://github.com/snskArora/streaming_recommendation_plugin/security/advisories/new
     about: Please report security issues privately (see SECURITY.md).

@@ -6,7 +6,7 @@
     contains a single DLL; this project exists for isolation and unit tests.
   -->
   <PropertyGroup>
-    <TargetFrameworks>net9.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0</TargetFrameworks>
     <RootNamespace>RatingsRecs.Engine</RootNamespace>
     <AssemblyName>RatingsRecs.Engine</AssemblyName>
   </PropertyGroup>

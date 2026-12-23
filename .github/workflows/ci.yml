@@ -27,7 +27,6 @@ jobs:
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 9.0.x
           global-json-file: global.json
 
       - name: Restore
@@ -45,7 +44,7 @@ jobs:
       - name: Check formatting
         run: dotnet format Jellyfin.Plugin.RatingsRecommendations.sln --verify-no-changes --no-restore
 
-      - name: Build (net9.0 for Jellyfin 10.11, net10.0 for Jellyfin 12)
+      - name: Build (net10.0 for Jellyfin 12)
         run: dotnet build Jellyfin.Plugin.RatingsRecommendations.sln -c Release --no-restore
 
       - name: Test

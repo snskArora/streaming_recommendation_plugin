@@ -31,12 +31,12 @@ Set-StrictMode -Off
 $Plugins = @($Plugins | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 
 $paradox = @{ Name = 'IAmParadox27 plugins'; Url = 'https://www.iamparadox.dev/jellyfin/plugins/manifest.json' }
-$ours = @{ Name = 'Ratings & Recommendations'; Url = 'https://raw.githubusercontent.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations/main/manifest.json' }
+$ours = @{ Name = 'For You'; Url = 'https://raw.githubusercontent.com/snskArora/streaming_recommendation_plugin/main/manifest.json' }
 $known = @{
     'File Transformation' = @{ Guid = '5e87cc92-571a-4d8d-8d98-d2d4147f9f90'; Repo = $paradox }
     'Home Screen Sections' = @{ Guid = 'b8298e01-2697-407a-b44d-aa8dc795e850'; Repo = $paradox }
     'Plugin Pages' = @{ Guid = '5b6550fa-a014-4f4c-8a2c-59a43680ac6d'; Repo = $paradox }
-    'Ratings & Recommendations' = @{ Guid = 'ddcab9c0-59ec-4174-8b9b-c4e2558976a4'; Repo = $ours }
+    'For You' = @{ Guid = 'ddcab9c0-59ec-4174-8b9b-c4e2558976a4'; Repo = $ours }
 }
 foreach ($plugin in $Plugins) { if (-not $known[$plugin]) { throw "Unknown plugin '$plugin'" } }
 $guids = @{}

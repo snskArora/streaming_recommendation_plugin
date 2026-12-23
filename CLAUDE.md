@@ -11,9 +11,9 @@ at every milestone). API findings (10.11 vs 12 signatures, selectors) also go in
 
 ## Fixed identifiers — NEVER change
 - Plugin GUID: **`ddcab9c0-59ec-4174-8b9b-c4e2558976a4`** (Plugin.cs, build.yaml, meta.json, manifest.json, configPage.html, tests)
-- Assembly / technical name: `Jellyfin.Plugin.RatingsRecs`; catalog name "Ratings & Recommendations"
-- Repository: https://github.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations (GPL-3.0)
-- Manifest URL: https://raw.githubusercontent.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations/main/manifest.json
+- Assembly / technical name: `Jellyfin.Plugin.RatingsRecs`; catalog name "For You"
+- Repository: https://github.com/snskArora/streaming_recommendation_plugin (GPL-3.0)
+- Manifest URL: https://raw.githubusercontent.com/snskArora/streaming_recommendation_plugin/main/manifest.json
 
 ## Builds
 | Build | TFM | Jellyfin packages (pinned, compile-only) | targetAbi | Symbol |
@@ -65,7 +65,7 @@ scripts/                           release.mjs (+ tests: node --test scripts/rel
 ```
 
 ## Conventions
-- **Always reply to the user in Italian** (code, identifiers, comments and commit messages stay in English).
+- Reply to the user in English. This repo is a hard fork with its own GUID, built for Jellyfin 12 only; never install it next to upstream.
 - Code, identifiers and comments in English; UI strings in Italian and English via translation files.
 - Analyzers from the official template (StyleCop, Serilog, Multithreading) with `TreatWarningsAsErrors`.
 - Tests first for engine and rating store. Never mark a milestone done unless both builds compile and all tests pass.

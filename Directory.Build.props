@@ -19,7 +19,7 @@
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
     <Authors>snskArora; NotEnjoyingThis (upstream)</Authors>
     <Product>For You</Product>
-    <RepositoryUrl>https://github.com/snskArora/jellyfin-plugin-foryou</RepositoryUrl>
+    <RepositoryUrl>https://github.com/snskArora/streaming_recommendation_plugin</RepositoryUrl>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
   </PropertyGroup>
 
