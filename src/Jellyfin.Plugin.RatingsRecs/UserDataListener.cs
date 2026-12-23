@@ -54,7 +54,7 @@ public sealed class UserDataListener : IHostedService
     public Task StartAsync(CancellationToken cancellationToken)
     {
         _userDataManager.UserDataSaved += OnUserDataSaved;
-        _logger.LogInformation("Ratings & Recommendations: listening to user data changes");
+        _logger.LogInformation("Rate & Recommend: listening to user data changes");
         return Task.CompletedTask;
     }
 

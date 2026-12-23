@@ -35,7 +35,7 @@ public sealed class CompatibilityCheck : IHostedService
         var (state, message) = Compatibility.Check(BuildInfo.JellyfinLine, _host.ApplicationVersion);
         if (state != HookState.Active)
         {
-            _logger.LogError("Ratings & Recommendations: {Message}", message);
+            _logger.LogError("Rate & Recommend: {Message}", message);
         }
 
         _hooks.Set(Compatibility.HookName, state, message);

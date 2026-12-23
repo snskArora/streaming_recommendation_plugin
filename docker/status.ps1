@@ -24,7 +24,7 @@ foreach ($name in $targets) {
         $self = $plugins | Where-Object { ($_.Id -replace '-', '') -eq $pluginGuid }
         $pageStatus = 'missing'
         try {
-            $page = Invoke-WebRequest -UseBasicParsing -Headers (Get-AuthHeader $token) -Uri ('http://localhost:' + $srv.Port + '/web/ConfigurationPage?name=' + [Uri]::EscapeDataString('Ratings & Recommendations'))
+            $page = Invoke-WebRequest -UseBasicParsing -Headers (Get-AuthHeader $token) -Uri ('http://localhost:' + $srv.Port + '/web/ConfigurationPage?name=' + [Uri]::EscapeDataString('Rate & Recommend'))
             if ($page.Content -match 'RatingsRecsConfigPage') { $pageStatus = 'OK (' + $page.StatusCode + ')' }
         }
         catch { $pageStatus = 'error: ' + $_.Exception.Message }

@@ -1,7 +1,7 @@
 # CLEAN Jellyfin 10.11 server for release acceptance tests: the plugin is installed from the published catalog,
 # never deployed from the working tree. Reachable only from this machine: http://localhost:8821
 # Prepare:  .\docker\setup-server.ps1 -Server clean-10.11
-#           .\docker\install-deps.ps1 -Server clean-10.11 -Plugins 'File Transformation','Ratings & Recommendations'
+#           .\docker\install-deps.ps1 -Server clean-10.11 -Plugins 'File Transformation','Rate & Recommend'
 # Start over: docker compose -f docker/compose.clean-10.11.yml down, then delete docker/.data/clean-10.11
 name: rr-jf-clean-10-11
 services:

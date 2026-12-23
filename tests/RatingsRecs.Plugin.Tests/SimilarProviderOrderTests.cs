@@ -38,7 +38,7 @@ public class SimilarProviderOrderTests
     [Fact]
     public void Apply_MovesOursToTheTop()
     {
-        Assert.Equal(new[] { Ours, Local, Tmdb }, SimilarProviderOrder.Apply([Local, "ratings & RECOMMENDATIONS", Tmdb], [], Available));
+        Assert.Equal(new[] { Ours, Local, Tmdb }, SimilarProviderOrder.Apply([Local, "rate & RECOMMEND", Tmdb], [], Available));
     }
 
     [Fact]

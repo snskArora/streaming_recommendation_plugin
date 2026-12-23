@@ -18,7 +18,7 @@ body:
     id: plugin-version
     attributes:
       label: Plugin version
-      description: Dashboard → Plugins → Ratings & Recommendations, or the top of its settings page (e.g. 1.0.2.0)
+      description: Dashboard → Plugins → Rate & Recommend, or the top of its settings page (e.g. 1.0.2.0)
     validations:
       required: true
   - type: dropdown

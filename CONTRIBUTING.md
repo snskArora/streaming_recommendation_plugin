@@ -1,7 +1,7 @@
 # Contributing
 
 Thanks for helping! Issues and pull requests are welcome in English or Italian.
-Questions and ideas go to [Discussions](https://github.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations/discussions);
+Questions and ideas go to [Discussions](https://github.com/snskArora/streaming_recommendation_plugin/discussions);
 security problems are reported privately, see [SECURITY.md](SECURITY.md).
 
 ## Requirements
@@ -90,7 +90,7 @@ After a release, check it like a new user would on two clean servers (ports 8821
 
 ```powershell
 .\docker\setup-server.ps1 -Server clean-10.11
-.\docker\install-deps.ps1 -Server clean-10.11 -Plugins 'File Transformation,Ratings & Recommendations'
+.\docker\install-deps.ps1 -Server clean-10.11 -Plugins 'File Transformation,Rate & Recommend'
 .\docker\test-api.ps1 -Server clean-10.11
 ```
 

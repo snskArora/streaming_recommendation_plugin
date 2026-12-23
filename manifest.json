@@ -1,7 +1,7 @@
 [
   {
     "guid": "ddcab9c0-59ec-4174-8b9b-c4e2558976a4",
-    "name": "For You",
+    "name": "Rate & Recommend",
     "description": "Rate movies and series with 4 levels, take a taste quiz and get personal recommendations computed on your server. Fork of Ratings & Recommendations. Requires Jellyfin 12.0+.",
     "overview": "Taste quiz, 4-level ratings and personal recommendations.",
     "owner": "snskArora",

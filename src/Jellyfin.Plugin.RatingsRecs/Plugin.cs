@@ -10,7 +10,7 @@ using MediaBrowser.Model.Serialization;
 namespace Jellyfin.Plugin.RatingsRecs;
 
 /// <summary>
-/// The Ratings &amp; Recommendations plugin.
+/// The Rate &amp; Recommend plugin.
 /// </summary>
 public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 {
@@ -22,7 +22,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     /// <summary>
     /// The display name of the plugin.
     /// </summary>
-    public const string PluginName = "For You";
+    public const string PluginName = "Rate & Recommend";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Plugin"/> class.

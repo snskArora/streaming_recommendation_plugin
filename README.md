@@ -1,7 +1,7 @@
-# Ratings & Recommendations for Jellyfin
+# Rate & Recommend for Jellyfin
 
-[![Latest release](https://img.shields.io/github/v/release/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations)](https://github.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations/releases)
-[![CI](https://github.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations/actions/workflows/ci.yml/badge.svg)](https://github.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/snskArora/streaming_recommendation_plugin)](https://github.com/snskArora/streaming_recommendation_plugin/releases)
+[![CI](https://github.com/snskArora/streaming_recommendation_plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/snskArora/streaming_recommendation_plugin/actions/workflows/ci.yml)
 [![Jellyfin 10.11.9+ | 12.0+](https://img.shields.io/badge/Jellyfin-10.11.9%2B%20%7C%2012.0%2B-00a4dc)](#requirements-and-compatibility)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
@@ -45,7 +45,7 @@ All screenshots come from a test server with a fictional library (Jellyfin 12, M
 ## Quick start
 
 1. Add the two repositories in **Dashboard → Plugins → Manage Repositories** (URLs in [Installation](#installation)).
-2. Install **File Transformation** and **Ratings & Recommendations** from **Dashboard → Plugins → Available**.
+2. Install **File Transformation** and **Rate & Recommend** from **Dashboard → Plugins → Available**.
 3. Restart Jellyfin.
 4. Open the plugin settings, tick your libraries under **Libraries** and save. Until one is ticked, nothing is recommended.
 5. Reload the web client with **Ctrl+F5**.
@@ -104,7 +104,7 @@ Jellyfin picks the right build from the repository by itself.
 
 | Plugin | Needed for | Repository |
 |---|---|---|
-| **Ratings & Recommendations** | Everything | This project |
+| **Rate & Recommend** | Everything | This project |
 | **File Transformation** | Thumbs, badges, rows and the "For you" page in the web client | IAmParadox27 |
 | **Home Screen Sections** (optional) | Home rows managed by Home Screen Sections | IAmParadox27 |
 | **Plugin Pages** (optional) | The "Modular Home" settings page of Home Screen Sections | IAmParadox27 |
@@ -112,7 +112,7 @@ Jellyfin picks the right build from the repository by itself.
 Repository URLs:
 
 ```
-https://raw.githubusercontent.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations/main/manifest.json
+https://raw.githubusercontent.com/snskArora/streaming_recommendation_plugin/main/manifest.json
 https://www.iamparadox.dev/jellyfin/plugins/manifest.json
 ```
 
@@ -124,11 +124,11 @@ The steps are the same on Jellyfin 10.11 and 12. Jellyfin installs the build tha
 2. Select **+**, enter any name and the first URL above, then select **Add**. Repeat with the second URL.
 3. Back in **Dashboard → Plugins**, select **Available**.
 4. Open **File Transformation**, select **Install** and confirm the third-party plugin warning.
-   Do the same for **Ratings & Recommendations**.
+   Do the same for **Rate & Recommend**.
 5. Restart Jellyfin: **Dashboard → Restart**, then confirm.
 6. Reload the web client with **Ctrl+F5**.
 
-Then open **Dashboard → Plugins → Ratings & Recommendations**.
+Then open **Dashboard → Plugins → Rate & Recommend**.
 The top of the page shows whether File Transformation and the other plugins were found.
 Updates appear in **Dashboard → Plugins** like any other plugin.
 
@@ -167,7 +167,7 @@ The row titles open the page too.
 
 Jellyfin 12 can rank the "More like this" lists with each user's taste. These lists also appear in TV and mobile apps.
 
-1. Open **Dashboard → Plugins → Ratings & Recommendations → Delivery**.
+1. Open **Dashboard → Plugins → Rate & Recommend → Delivery**.
 2. Tick the movie, show or mixed libraries you want. Save.
 
 The plugin puts its provider first in the similar item providers of those libraries.
@@ -178,7 +178,7 @@ To go back to Jellyfin's lists, untick the library and save.
 
 Jellyfin's "Because you watched…" movie rows are not changed.
 
-**Library editor checkbox.** In **Dashboard → Libraries**, a "Ratings & Recommendations" checkbox appears among the similar item providers.
+**Library editor checkbox.** In **Dashboard → Libraries**, a "Rate & Recommend" checkbox appears among the similar item providers.
 It has no effect, and it may look unticked even when the provider is active.
 This is how Jellyfin 12 treats every local provider, its own included. Use the ticks on the plugin page instead.
 
@@ -188,7 +188,7 @@ Jellyfin 10.11 has no similar item providers.
 The plugin can instead reorder Jellyfin's own suggestions for every app, using your taste.
 It is off by default.
 
-- **Turn it on:** **Dashboard → Plugins → Ratings & Recommendations → Delivery → Jellyfin 10.11: suggestions**.
+- **Turn it on:** **Dashboard → Plugins → Rate & Recommend → Delivery → Jellyfin 10.11: suggestions**.
 - **If something fails,** it turns itself off and the settings page says so. Restart Jellyfin to turn it on again.
 
 The technical details are in [docs/NOTES.md](docs/NOTES.md) (deviation 38).
@@ -196,7 +196,7 @@ On Jellyfin 12, use "More like this" above instead.
 
 ## Configuration
 
-Open **Dashboard → Plugins → Ratings & Recommendations**.
+Open **Dashboard → Plugins → Rate & Recommend**.
 
 - **Libraries:** the libraries the plugin works in. Titles from other libraries are never rated, recommended or listed,
   and keep the Favorites heart. With nothing ticked, nothing is recommended.
@@ -262,7 +262,7 @@ Jellyfin recommends removing third-party plugins before a major upgrade: export 
 
 ## Uninstall
 
-1. Open **Dashboard → Plugins → Ratings & Recommendations** and select **Uninstall**.
+1. Open **Dashboard → Plugins → Rate & Recommend** and select **Uninstall**.
 2. Restart Jellyfin.
 3. Reload the web client with **Ctrl+F5**.
 
@@ -298,7 +298,7 @@ A zip was installed by hand. Uninstall it and install the plugin from **Dashboar
 
 ### What to attach to a bug report
 
-- **Server log:** **Dashboard → Logs**. Plugin lines start with `Ratings & Recommendations:`.
+- **Server log:** **Dashboard → Logs**. Plugin lines start with `Rate & Recommend:`.
 - **Browser console:** press **F12**, open **Console**. Plugin lines start with `[RatingsRecs]`.
 - **Versions:** Jellyfin, the plugin, File Transformation and Home Screen Sections, if installed.
 - **Web layout:** Legacy or Modern, and the browser.
@@ -306,8 +306,8 @@ A zip was installed by hand. Uninstall it and install the plugin from **Dashboar
 
 ## Support
 
-- **Bugs:** [open an issue](https://github.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations/issues/new/choose).
-- **Questions and ideas:** [Discussions](https://github.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations/discussions).
+- **Bugs:** [open an issue](https://github.com/snskArora/streaming_recommendation_plugin/issues/new/choose).
+- **Questions and ideas:** [Discussions](https://github.com/snskArora/streaming_recommendation_plugin/discussions).
 - **Security problems:** report them privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Contributing and building

@@ -91,13 +91,13 @@ public sealed class SuggestionsOverrideStatus : IHostedService
             }
             else
             {
-                _logger.LogWarning("Ratings & Recommendations: the 10.11 suggestions override is on but the Jellyfin endpoints were not found; it stays off");
+                _logger.LogWarning("Rate & Recommend: the 10.11 suggestions override is on but the Jellyfin endpoints were not found; it stays off");
                 _hooks.Set(SuggestionsOverride.HookName, HookState.Unavailable, "Jellyfin endpoints not found in this version: the override stays off.");
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Ratings & Recommendations: could not check the endpoints for the 10.11 suggestions override");
+            _logger.LogError(ex, "Rate & Recommend: could not check the endpoints for the 10.11 suggestions override");
             _hooks.Set(SuggestionsOverride.HookName, HookState.Failed, "Startup check failed: " + ex.Message);
         }
     }

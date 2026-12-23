@@ -1,4 +1,4 @@
-# CLAUDE.md — Ratings & Recommendations (Jellyfin plugin)
+# CLAUDE.md — Rate & Recommend (Jellyfin plugin)
 
 ## Goal
 Jellyfin server plugin that replaces the Favorites heart in the web client with a 4-level rating
@@ -11,7 +11,7 @@ at every milestone). API findings (10.11 vs 12 signatures, selectors) also go in
 
 ## Fixed identifiers — NEVER change
 - Plugin GUID: **`ddcab9c0-59ec-4174-8b9b-c4e2558976a4`** (Plugin.cs, build.yaml, meta.json, manifest.json, configPage.html, tests)
-- Assembly / technical name: `Jellyfin.Plugin.RatingsRecs`; catalog name "For You"
+- Assembly / technical name: `Jellyfin.Plugin.RatingsRecs`; catalog name "Rate & Recommend"
 - Repository: https://github.com/snskArora/streaming_recommendation_plugin (GPL-3.0)
 - Manifest URL: https://raw.githubusercontent.com/snskArora/streaming_recommendation_plugin/main/manifest.json
 
@@ -45,7 +45,7 @@ Test servers (Docker, bound to 127.0.0.1; credentials in `docker/.env.example`, 
 docker compose -f docker/compose.10.11.yml down   # stop (state kept in docker/.data)
 # Clean servers for release acceptance (plugin from the published catalog, never deployed from the tree):
 .\docker\setup-server.ps1 -Server clean-12        # http://localhost:8822 (clean-10.11: :8821)
-.\docker\install-deps.ps1 -Server clean-12 -Plugins 'File Transformation,Ratings & Recommendations'
+.\docker\install-deps.ps1 -Server clean-12 -Plugins 'File Transformation,Rate & Recommend'
 .\docker\test-api.ps1 -Server clean-12
 ```
 Docker helper scripts are PowerShell only (use `pwsh` on Linux/macOS). Keep `.ps1` files ASCII-only and compatible with
@@ -59,7 +59,7 @@ tests/RatingsRecs.Engine.Tests/    xUnit, engine
 tests/RatingsRecs.Plugin.Tests/    xUnit, integration (store, API)
 tests/web/                         node --test tests/web/ratings.test.cjs (ratings.js on a minimal DOM, no deps)
 docker/                            compose files + scripts for the test servers
-assets/                            logo.png (render-logo.ps1)
+assets/                            logo.png (render-logo.sh, needs ImageMagick 7)
 .github/                           ci.yml, release.yml (tag vX.Y.Z), issue/PR templates
 scripts/                           release.mjs (+ tests: node --test scripts/release.test.mjs)
 ```

@@ -30,10 +30,10 @@ public sealed class RecomputeTask : IScheduledTask
     public string Key => "RatingsRecsRecompute";
 
     /// <inheritdoc />
-    public string Description => "Recomputes the personal recommendations of every user (Ratings & Recommendations).";
+    public string Description => "Recomputes the personal recommendations of every user (Rate & Recommend).";
 
     /// <inheritdoc />
-    public string Category => "Ratings & Recommendations";
+    public string Category => "Rate & Recommend";
 
     /// <inheritdoc />
     public Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)

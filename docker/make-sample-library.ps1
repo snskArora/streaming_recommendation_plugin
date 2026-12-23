@@ -114,7 +114,7 @@ foreach ($m in $movies) {
     [void]$sb.AppendLine('  <title>' + (Escape-Xml $title) + '</title>')
     [void]$sb.AppendLine('  <year>' + $year + '</year>')
     [void]$sb.AppendLine('  <premiered>' + $year + '-06-01</premiered>')
-    [void]$sb.AppendLine('  <plot>Fictional test movie for the Ratings &amp; Recommendations plugin.</plot>')
+    [void]$sb.AppendLine('  <plot>Fictional test movie for the Rate &amp; Recommend plugin.</plot>')
     [void]$sb.AppendLine('  <rating>' + ([string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.0}', $m[9])) + '</rating>')
     foreach ($g in ($m[2] -split ',')) { [void]$sb.AppendLine('  <genre>' + (Escape-Xml $g) + '</genre>') }
     foreach ($t in ($m[6] -split ',')) { [void]$sb.AppendLine('  <tag>' + (Escape-Xml $t) + '</tag>') }
@@ -160,7 +160,7 @@ foreach ($s in $shows) {
     [void]$sb.AppendLine('  <title>' + (Escape-Xml $s.Title) + '</title>')
     [void]$sb.AppendLine('  <year>' + $s.Year + '</year>')
     [void]$sb.AppendLine('  <premiered>' + $s.Year + '-01-15</premiered>')
-    [void]$sb.AppendLine('  <plot>Fictional test series for the Ratings &amp; Recommendations plugin.</plot>')
+    [void]$sb.AppendLine('  <plot>Fictional test series for the Rate &amp; Recommend plugin.</plot>')
     [void]$sb.AppendLine('  <rating>' + ([string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.0}', $s.Rating)) + '</rating>')
     foreach ($g in ($s.Genres -split ',')) { [void]$sb.AppendLine('  <genre>' + (Escape-Xml $g) + '</genre>') }
     foreach ($t in ($s.Tags -split ',')) { [void]$sb.AppendLine('  <tag>' + (Escape-Xml $t) + '</tag>') }

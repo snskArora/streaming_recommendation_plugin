@@ -49,13 +49,13 @@ public sealed class HookStatusRegistry
         switch (state)
         {
             case HookState.Failed:
-                _logger.LogWarning("Ratings & Recommendations hook {Hook} switched off: {Message}", name, message);
+                _logger.LogWarning("Rate & Recommend hook {Hook} switched off: {Message}", name, message);
                 break;
             case HookState.Unavailable:
-                _logger.LogInformation("Ratings & Recommendations hook {Hook} unavailable: {Message}", name, message);
+                _logger.LogInformation("Rate & Recommend hook {Hook} unavailable: {Message}", name, message);
                 break;
             default:
-                _logger.LogInformation("Ratings & Recommendations hook {Hook}: {State}. {Message}", name, state, message);
+                _logger.LogInformation("Rate & Recommend hook {Hook}: {State}. {Message}", name, state, message);
                 break;
         }
     }

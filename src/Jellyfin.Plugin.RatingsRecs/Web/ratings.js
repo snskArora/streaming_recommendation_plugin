@@ -1,5 +1,5 @@
 /*
- * Ratings & Recommendations - web client.
+ * Rate & Recommend - web client.
  * Replaces the Favorites heart with a 4-level thumbs selector (docs/DESIGN.md, sections 7.1-7.2).
  * No dependencies, no build step. Served by the plugin with a `window.RatingsRecsBootstrap` prelude.
  *

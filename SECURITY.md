@@ -7,7 +7,7 @@ Only the latest release of each build (Jellyfin 10.11 and Jellyfin 12) receives 
 ## Reporting a vulnerability
 
 Please **do not open a public issue**. Report it privately through
-[GitHub Security Advisories](https://github.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations/security/advisories/new)
+[GitHub Security Advisories](https://github.com/snskArora/streaming_recommendation_plugin/security/advisories/new)
 with a description, the affected versions and steps to reproduce.
 
 You will get an answer within 7 days. Once a fix is released, the advisory is published with credit to the reporter

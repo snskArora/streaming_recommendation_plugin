@@ -13,7 +13,7 @@ namespace Jellyfin.Plugin.RatingsRecs.Similar;
 public static class SimilarProviderOrder
 {
     /// <summary>The provider name shown in the library settings and stored in the order.</summary>
-    public const string ProviderName = "Ratings & Recommendations";
+    public const string ProviderName = "Rate & Recommend";
 
     /// <summary>The hook name on the status page.</summary>
     public const string HookName = "SimilarProvider";

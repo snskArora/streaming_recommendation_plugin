@@ -76,7 +76,7 @@ public sealed class SuggestionsOverrideFilter : IAsyncResultFilter
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Ratings & Recommendations: the 10.11 suggestions override failed and has been switched off until the next restart");
+                _logger.LogError(ex, "Rate & Recommend: the 10.11 suggestions override failed and has been switched off until the next restart");
                 _hooks.Set(SuggestionsOverride.HookName, HookState.Failed, "The override failed and switched itself off until the next restart: " + ex.Message);
             }
         }
@@ -128,7 +128,7 @@ public sealed class SuggestionsOverrideFilter : IAsyncResultFilter
         }
 
         // Jellyfin answered with a type the override does not know: switch off instead of guessing (docs/REVIEW.md OVR-4).
-        _logger.LogWarning("Ratings & Recommendations: Jellyfin answered {Type} for {Target}; the 10.11 suggestions override stays off", value?.GetType().Name, target);
+        _logger.LogWarning("Rate & Recommend: Jellyfin answered {Type} for {Target}; the 10.11 suggestions override stays off", value?.GetType().Name, target);
         _hooks.Set(SuggestionsOverride.HookName, HookState.Unavailable, "Jellyfin answered with an unexpected type: the override stays off.");
         return null;
     }

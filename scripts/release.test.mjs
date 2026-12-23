@@ -25,7 +25,7 @@ const builds = [
 ];
 
 function manifest() {
-    return [{ guid: 'g', name: 'Ratings & Recommendations', versions: [] }];
+    return [{ guid: 'g', name: 'Rate & Recommend', versions: [] }];
 }
 
 function checksums(version) {

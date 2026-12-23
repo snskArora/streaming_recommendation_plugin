@@ -89,7 +89,7 @@ public sealed class RatingsSimilarItemsProvider : ILocalSimilarItemsProvider
         {
             // Self-disable: Jellyfin's own provider keeps answering. Shown on the settings page until the next restart.
             _failed = true;
-            _logger.LogError(ex, "Ratings & Recommendations: the similar items provider failed for item {ItemId} and has been switched off until the next restart", item.Id);
+            _logger.LogError(ex, "Rate & Recommend: the similar items provider failed for item {ItemId} and has been switched off until the next restart", item.Id);
             _hooks.Set(SimilarProviderOrder.HookName, HookState.Failed, "The provider failed and switched itself off until the next restart: " + ex.Message);
             return Task.FromResult(none);
         }

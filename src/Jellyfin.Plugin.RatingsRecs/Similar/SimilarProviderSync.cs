@@ -60,12 +60,12 @@ public sealed class SimilarProviderSync : IHostedService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Ratings & Recommendations: could not check the similar items provider registration");
+            _logger.LogError(ex, "Rate & Recommend: could not check the similar items provider registration");
         }
 
         if (!_registered)
         {
-            _logger.LogWarning("Ratings & Recommendations: Jellyfin did not register the similar items provider; library settings are left unchanged");
+            _logger.LogWarning("Rate & Recommend: Jellyfin did not register the similar items provider; library settings are left unchanged");
             _hooks.Set(SimilarProviderOrder.HookName, HookState.Failed, "Jellyfin did not register the provider: library settings are left unchanged.");
             return Task.CompletedTask;
         }
@@ -138,13 +138,13 @@ public sealed class SimilarProviderSync : IHostedService
                     catch (Exception ex)
                     {
                         // One library failing does not stop the others (docs/REVIEW.md PROV-4); the status page shows where we are not first.
-                        _logger.LogError(ex, "Ratings & Recommendations: could not update the similar items provider order of library {Library}", library.Name);
+                        _logger.LogError(ex, "Rate & Recommend: could not update the similar items provider order of library {Library}", library.Name);
                     }
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Ratings & Recommendations: could not update the similar items provider order of the libraries");
+                _logger.LogError(ex, "Rate & Recommend: could not update the similar items provider order of the libraries");
             }
         }
     }
@@ -178,12 +178,12 @@ public sealed class SimilarProviderSync : IHostedService
         // The dashboard may have replaced the options meanwhile: writing ours back would undo its save (PROV-4).
         if (!ReferenceEquals(folder.GetLibraryOptions(), options))
         {
-            _logger.LogWarning("Ratings & Recommendations: the options of library {Library} changed while updating them; save the plugin settings again", name);
+            _logger.LogWarning("Rate & Recommend: the options of library {Library} changed while updating them; save the plugin settings again", name);
             return;
         }
 
         folder.UpdateLibraryOptions(options);
-        _logger.LogInformation("Ratings & Recommendations: similar items provider placed first in library {Library}", name);
+        _logger.LogInformation("Rate & Recommend: similar items provider placed first in library {Library}", name);
     }
 
     private (HookState State, string Message) ComputeStatus()
@@ -219,7 +219,7 @@ public sealed class SimilarProviderSync : IHostedService
         var message = active.Count > 0 ? "Active in: " + string.Join(", ", active) + "." : "Not active in any library.";
         if (notFirst.Count > 0)
         {
-            message += " Not first in " + string.Join(", ", notFirst) + ": save these settings again, or move Ratings & Recommendations to the top in Dashboard > Libraries.";
+            message += " Not first in " + string.Join(", ", notFirst) + ": save these settings again, or move Rate & Recommend to the top in Dashboard > Libraries.";
         }
 
         return (active.Count > 0 ? HookState.Active : HookState.Unavailable, message);

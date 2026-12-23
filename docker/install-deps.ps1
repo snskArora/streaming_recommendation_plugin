@@ -4,7 +4,7 @@
     (Dashboard > Plugins > Repositories + Catalog), then restarts the servers.
 
 .DESCRIPTION
-    Companion plugins come from the IAmParadox27 repository; "Ratings & Recommendations" comes from this project's
+    Companion plugins come from the IAmParadox27 repository; "Rate & Recommend" comes from this project's
     published manifest (used on the clean servers for release acceptance tests).
 
 .PARAMETER Server
@@ -16,7 +16,7 @@
 .EXAMPLE
     .\docker\install-deps.ps1 -Server all
     .\docker\install-deps.ps1 -Server all -Plugins 'File Transformation','Plugin Pages','Home Screen Sections'
-    .\docker\install-deps.ps1 -Server clean-12 -Plugins 'File Transformation','Ratings & Recommendations'
+    .\docker\install-deps.ps1 -Server clean-12 -Plugins 'File Transformation','Rate & Recommend'
 #>
 [CmdletBinding()]
 param(

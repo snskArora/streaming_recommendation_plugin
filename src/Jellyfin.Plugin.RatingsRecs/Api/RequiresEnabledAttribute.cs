@@ -34,7 +34,7 @@ public sealed class RequiresEnabledAttribute : ActionFilterAttribute
         var config = context.HttpContext.RequestServices.GetService<IPluginConfigProvider>();
         if (config is not null && !config.Current.Enabled)
         {
-            context.Result = new ObjectResult(new ProblemDetails { Status = StatusCodes.Status503ServiceUnavailable, Detail = "Ratings & Recommendations is switched off in its settings." })
+            context.Result = new ObjectResult(new ProblemDetails { Status = StatusCodes.Status503ServiceUnavailable, Detail = "Rate & Recommend is switched off in its settings." })
             {
                 StatusCode = StatusCodes.Status503ServiceUnavailable,
             };

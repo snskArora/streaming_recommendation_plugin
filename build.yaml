@@ -2,7 +2,7 @@
 # Plugin metadata. Single source of truth for name, GUID and version.
 # The GUID must NEVER change: Jellyfin uses it to recognise updates.
 # The version is the same for both builds; only targetAbi/framework differ.
-name: "For You"
+name: "Rate & Recommend"
 guid: "ddcab9c0-59ec-4174-8b9b-c4e2558976a4"
 version: "1.0.3.0"
 owner: "snskArora"
