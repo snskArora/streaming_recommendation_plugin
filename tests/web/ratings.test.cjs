@@ -232,3 +232,35 @@ test('scan: a failing part does not stop the item page selector', async (t) => {
     env.document.body.appendChild(drawer);
     await until(() => env.document.querySelector('.mainDetailButtons .rr-rating .rr-toggle'));
 });
+
+const CARD = (heart) => '<div class="page libraryPage"><div class="card" data-id="' + ITEM + '" data-type="Movie"><div class="cardScalable">'
+    + '<div class="cardOverlayContainer"><div class="cardOverlayButton-br">' + heart + '<button class="cardOverlayButton" data-action="menu"></button></div></div></div></div></div>';
+const LEGACY_HEART = '<button is="emby-ratingbutton" class="cardOverlayButton itemAction" data-id="' + ITEM + '" data-itemtype="Movie" data-isfavorite="false"></button>';
+const REACT_HEART = '<button class="cardOverlayButton itemAction" data-action="none"><svg data-testid="FavoriteIcon"></svg></button>';
+
+for (const [name, heart] of [['string-built', LEGACY_HEART], ['React', REACT_HEART]]) {
+    test('cards: a ' + name + ' card gets a rating button in the heart\'s place', async (t) => {
+        const env = load(t, { hash: '#/movies', page: CARD(heart), route: detailRoute });
+        await until(() => env.document.querySelector('.card .rr-card-rating .rr-toggle'));
+        const buttons = env.document.querySelector('.cardOverlayButton-br').children;
+        assert.ok(buttons[0].classList.contains('rr-hidden-heart'));
+        assert.ok(buttons[1].classList.contains('rr-card-rating'));
+        assert.equal(env.document.querySelectorAll('.card .rr-card-rating').length, 1);
+    });
+}
+
+test('cards: a rated card shows a coloured badge and the rating on its button', async (t) => {
+    const route = (m, u) => (/RatingsRecs\/Ratings\?itemIds=/.test(u) ? { status: 200, body: [{ itemId: ITEM, value: -1 }] } : detailRoute(m, u));
+    const env = load(t, { hash: '#/movies', page: CARD(LEGACY_HEART), route });
+    await until(() => env.document.querySelector('.card .rr-badge'));
+    assert.ok(env.document.querySelector('.card .rr-badge').classList.contains('rr-val-watchable'));
+    await until(() => env.document.querySelector('.card .rr-card-rating .rr-toggle.rr-val-watchable'));
+});
+
+test('cards: a card outside the included libraries keeps its heart', async (t) => {
+    const route = (m, u) => (/RatingsRecs\/Ratings\?itemIds=/.test(u) ? { status: 200, body: [{ itemId: ITEM, value: null, inScope: false }] } : detailRoute(m, u));
+    const env = load(t, { hash: '#/movies', page: CARD(LEGACY_HEART), route });
+    await until(() => env.state.ratings[ITEM] === false);
+    await until(() => !env.document.querySelector('.card .rr-hidden-heart'));
+    assert.equal(env.document.querySelector('.card .rr-card-rating'), null);
+});

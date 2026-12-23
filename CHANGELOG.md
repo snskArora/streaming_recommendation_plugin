@@ -15,6 +15,13 @@ Write it for Jellyfin users: what changes for them, in plain words. Put develope
   and the rating selector only use titles from those libraries; everywhere else the Favorites heart stays.
   **After installing or updating, tick your libraries: until one is ticked, nothing is recommended.**
 
+- Rate from a poster: on hover, the heart's place holds a rating button that opens the four levels.
+- Ratings have colors: Dislike red, Okay okay yellow, Like blue, Super like pink (rating button, chosen level, poster badge).
+
+### Fixed
+- Jellyfin 12.4 posters drawn by the newer web components kept their heart; it is now replaced like on the others.
+- One part of the web script failing on a page no longer stops the others (home rows, item page, posters).
+
 ### Changed
 - The four ratings are now called Dislike, Okay okay, Like and Super like (English). Italian names are unchanged.
 - Okay okay counts as mildly positive (+0.5 instead of −1). Titles rated Okay okay are no longer left out of

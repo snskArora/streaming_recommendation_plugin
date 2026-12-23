@@ -60,9 +60,10 @@ All screenshots come from a test server with a fictional library (Jellyfin 12, M
 | Like | +1 | I liked it |
 | Super like | +3 | More like this, please |
 
-- **Rate on the item page.** The thumbs selector replaces the heart on movie and series pages.
-  It is the only place where you give, change or remove a rating.
-- **Cards are read-only.** Rated titles show a small badge with your rating. Unrated titles show nothing.
+- **Rate on the item page or on a poster.** The selector replaces the heart on movie and series pages.
+  On posters, hover and use the rating button that sits where the heart was; it opens the same four levels.
+- **Colors.** A given rating is shown in its color: Dislike red, Okay okay yellow, Like blue, Super like pink.
+  Rated posters carry a small colored badge, also on touch screens, where there is no hover.
 - **Recommendations.** The plugin learns what you like from genres, directors, actors, writers, tags, studios, decades and
   collections. A negative rating counts as much as a positive one: it pushes similar titles down.
 - **Explanations.** Each recommendation says why, for example "Because you loved *Alien*" or "Director: Ridley Scott".

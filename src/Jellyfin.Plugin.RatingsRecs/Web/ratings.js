@@ -343,6 +343,7 @@
                 state.ratings[normId(rating.itemId)] = rating.inScope === false ? false : rating.value;
             });
             batch.forEach(refreshItem);
+            schedule();
         }, function (err) {
             batch.forEach(function (id) {
                 delete state.pending[id];
@@ -557,6 +558,7 @@
         if (badge.getAttribute('data-value') !== String(value)) {
             var label = t('currentRating', levelName(value));
             badge.setAttribute('data-value', String(value));
+            badge.className = 'rr-badge rr-val-' + level.cls;
             badge.innerHTML = icon(level.icon);
             badge.title = label;
             badge.setAttribute('aria-label', label);
@@ -1038,9 +1040,55 @@
         }
     }
 
+    // The heart of a card: jellyfin-web's own button on string-built cards; on React cards (12.4) a plain MUI button
+    // that only its icon identifies.
+    function findCardHeart(card) {
+        var legacy = card.querySelector('button[is="emby-ratingbutton"]') || card.querySelector('button[data-isfavorite]');
+        if (legacy) {
+            return legacy;
+        }
+
+        var heartIcon = card.querySelector('.cardOverlayButton-br svg[data-testid="FavoriteIcon"]');
+        return heartIcon && heartIcon.closest ? heartIcon.closest('button') : null;
+    }
+
+    // In the hover overlay of a card the heart's place is taken by one button that opens the four levels.
+    function attachCard(card, itemId) {
+        var known = Object.prototype.hasOwnProperty.call(state.ratings, itemId);
+        var outside = state.ratings[itemId] === false;
+        var heart = findCardHeart(card);
+        var existing = card.querySelector('.rr-card-rating');
+        if (!known || outside || !heart) {
+            card.removeAttribute('data-rr-rate');
+            if (existing) {
+                existing.parentNode.removeChild(existing);
+            }
+
+            if (heart && outside) {
+                heart.classList.remove('rr-hidden-heart');
+            }
+
+            return;
+        }
+
+        card.setAttribute('data-rr-rate', '');
+        heart.classList.add('rr-hidden-heart');
+        if (existing && existing.getAttribute('data-rr-item') === itemId && existing.parentNode === heart.parentNode) {
+            return;
+        }
+
+        if (existing) {
+            existing.parentNode.removeChild(existing);
+        }
+
+        var widget = createWidget(itemId, heart);
+        widget.classList.add('rr-card-rating');
+        heart.parentNode.insertBefore(widget, heart.nextSibling);
+    }
+
     function scanCards(adapter, root) {
-        // Cards never rate: the heart of rateable items is hidden (it would count as a rating) and rated items
-        // get a read-only badge. Other items (episodes, music...) keep their heart.
+        // The heart of rateable items is hidden (it would count as a rating): the hover overlay gets a rating button
+        // instead, and rated items a badge. Other items (episodes, music...) keep their heart.
         var hearts = queryAll(root, adapter.cardHeart);
         for (var i = 0; i < hearts.length; i++) {
             var heart = hearts[i];
@@ -1077,6 +1125,7 @@
 
             ids.push(itemId);
             renderBadge(card);
+            attachCard(card, itemId);
         }
 
         loadRatings(ids);

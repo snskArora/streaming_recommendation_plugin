@@ -415,3 +415,46 @@
     width: 1em;
     height: 1em;
 }
+
+/* Level colours, only on a given rating (the toggle, the chosen level in the popup, the card badge):
+   Dislike red, Okay okay yellow, Like blue, Super like pink. Unrated controls keep the text colour. */
+.rr-rating .rr-toggle.rr-val-hate,
+.rr-bar .rr-level.rr-hate[aria-checked="true"],
+.rr-badge.rr-val-hate {
+    color: #ff5a5f;
+}
+
+.rr-rating .rr-toggle.rr-val-watchable,
+.rr-bar .rr-level.rr-watchable[aria-checked="true"],
+.rr-badge.rr-val-watchable {
+    color: #ffd23f;
+}
+
+.rr-rating .rr-toggle.rr-val-good,
+.rr-bar .rr-level.rr-good[aria-checked="true"],
+.rr-badge.rr-val-good {
+    color: #4da3ff;
+}
+
+.rr-rating .rr-toggle.rr-val-amazing,
+.rr-bar .rr-level.rr-amazing[aria-checked="true"],
+.rr-badge.rr-val-amazing {
+    color: #ff4f8b;
+}
+
+/* Rating button in a card's hover overlay, in the heart's place. */
+.rr-card-rating .rr-toggle .rr-icon {
+    width: 1.2em;
+    height: 1.2em;
+}
+
+.rr-card-rating .rr-toggle .rr-double .rr-icon {
+    width: 1em;
+    height: 1em;
+}
+
+/* React cards build their overlay on every hover: hide the heart without waiting for the script. */
+.card[data-rr-rate] .cardOverlayButton-br button[is="emby-ratingbutton"],
+.card[data-rr-rate] .cardOverlayButton-br button:has(svg[data-testid="FavoriteIcon"]) {
+    display: none !important;
+}
