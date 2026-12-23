@@ -337,6 +337,12 @@
     overflow-x: auto;
     padding-bottom: 0.6em;
     scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+}
+
+.rr-row-wrap {
+    box-sizing: border-box;
+    max-width: 100%;
 }
 
 .rr-row .rr-card {
@@ -457,4 +463,24 @@
 .card[data-rr-rate] .cardOverlayButton-br button[is="emby-ratingbutton"],
 .card[data-rr-rate] .cardOverlayButton-br button:has(svg[data-testid="FavoriteIcon"]) {
     display: none !important;
+}
+
+/* Home rows: posters as large as jellyfin-web's own on wide screens, more air between rows, short explanations. */
+.rr-home-rows .rr-row {
+    gap: 1.2em;
+}
+
+.rr-home-rows .rr-row .rr-card {
+    flex-basis: clamp(9.5em, 10.5vw, 16em);
+}
+
+.rr-home-rows .rr-row-section {
+    margin-bottom: 2.2em;
+}
+
+.rr-home-rows .rr-card-why {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
 }

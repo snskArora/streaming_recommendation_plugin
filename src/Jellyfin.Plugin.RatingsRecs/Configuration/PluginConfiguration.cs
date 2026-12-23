@@ -107,6 +107,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether to add the "For you" entry to the side menu.</summary>
     public bool ShowMenuEntry { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether the home screen shows Continue Watching, Next Up and My Media right after the plugin's rows.</summary>
+    public bool ReorderHomeSections { get; set; } = true;
+
     /// <summary>
     /// Gets or sets a value indicating whether Jellyfin 10.11's <c>/Items/Suggestions</c> and <c>/Movies/Recommendations</c>
     /// responses are replaced with the user's recommendations (off by default: it depends on Jellyfin internals).

@@ -41,6 +41,7 @@ public sealed class RecomputeScheduler : IHostedService, IDisposable
         nameof(PluginConfiguration.ShowSimilarRow),
         nameof(PluginConfiguration.SimilarRowSize),
         nameof(PluginConfiguration.ShowMenuEntry),
+        nameof(PluginConfiguration.ReorderHomeSections),
         nameof(PluginConfiguration.OverrideSuggestions),
         nameof(PluginConfiguration.SimilarProviderLibraryIds),
     };

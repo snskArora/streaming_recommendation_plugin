@@ -13,6 +13,7 @@ public class ConfigurationChangeTests
     [Theory]
     [InlineData(nameof(PluginConfiguration.HomeRowSize))]
     [InlineData(nameof(PluginConfiguration.ShowMenuEntry))]
+    [InlineData(nameof(PluginConfiguration.ReorderHomeSections))]
     [InlineData(nameof(PluginConfiguration.NameGood))]
     [InlineData(nameof(PluginConfiguration.OverrideSuggestions))]
     [InlineData(nameof(PluginConfiguration.SimilarProviderLibraryIds))]

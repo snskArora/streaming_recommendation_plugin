@@ -76,6 +76,7 @@ public static class WebAssets
             similarRow = config.ShowSimilarRow,
             similarRowSize = Math.Max(1, config.SimilarRowSize),
             menuEntry = config.ShowMenuEntry,
+            homeOrder = config.ReorderHomeSections,
         };
 
         return "window.RatingsRecsBootstrap = " + JsonSerializer.Serialize(bootstrap) + ";\n" + (ReadText("ratings.js") ?? string.Empty);

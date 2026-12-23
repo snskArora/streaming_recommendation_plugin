@@ -52,6 +52,7 @@
   "homeRowSize": "Items per home row",
   "similarRowSize": "Items in \"Similar, picked for you\"",
   "showSimilarRow": "\"Similar, picked for you\" row on detail pages",
+  "reorderHome": "Home screen order: the plugin's rows, then Continue Watching, Next Up and My Media (web client; overrides each user's own order for these three)",
   "showMenuEntry": "\"For you\" entry in the menus",
   "section.libraries": "Libraries",
   "libraries.hint": "Libraries the plugin works in. Recommendations, \"More like this\", \"Watched, to rate\" and the rating selector only use titles from the ticked libraries; everywhere else the Favorites heart stays. Until at least one library is ticked, nothing is recommended. Saving a change recomputes every user.",

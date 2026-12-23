@@ -210,6 +210,7 @@
         var current = client ? normId(client.getCurrentUserId()) : null;
         if (current !== state.userId) {
             state.userId = current;
+            state.homeTypes = null;
             state.ratings = {};
             state.pending = {};
             state.prefs = null;
@@ -1278,18 +1279,81 @@
         }
 
         section.appendChild(header);
-        var row = el('div', 'rr-row padded-left padded-right');
+        // The padding sits on a wrapper: cards scroll inside the same left and right edges as jellyfin-web's own rows.
+        var wrap = el('div', 'rr-row-wrap padded-left padded-right');
+        var row = el('div', 'rr-row');
         var serverId = apiClient().serverId ? apiClient().serverId() : '';
         (response.Items || []).forEach(function (item, i) {
             row.appendChild(itemCard(item, withExplanations ? (response.Explanations || [])[i] : null, serverId));
         });
-        section.appendChild(row);
+        wrap.appendChild(row);
+        section.appendChild(wrap);
         return section;
     }
 
     function isHomeRoute() {
         var hash = location.hash || '';
         return hash === '' || hash === '#/' || /^#\/home(\.html)?(\?(?!.*tab=[1-9]).*)?$/.test(hash);
+    }
+
+    // jellyfin-web's default home sections by index; a user's own choice is in the display preferences.
+    var HOME_DEFAULTS = ['smalllibrarytiles', 'resume', 'resumeaudio', 'resumebook', 'livetv', 'nextup', 'latestmedia', 'none', 'none', 'none'];
+    var HOME_RANK = { resume: 0, nextup: 1, smalllibrarytiles: 2, librarybuttons: 2 };
+
+    function loadHomeTypes() {
+        if (state.homeTypes || state.homeTypesLoading) {
+            return;
+        }
+
+        var client = apiClient();
+        var done = function (prefs) {
+            var custom = (prefs && prefs.CustomPrefs) || {};
+            state.homeTypesLoading = false;
+            state.homeTypes = HOME_DEFAULTS.map(function (fallback, i) {
+                var type = custom['homesection' + i] || fallback;
+                return type === 'folders' ? HOME_DEFAULTS[0] : type;
+            });
+            schedule();
+        };
+        state.homeTypesLoading = true;
+        try {
+            client.getDisplayPreferences('usersettings', client.getCurrentUserId(), 'emby').then(done, function () { done(null); });
+        } catch (e) {
+            done(null);
+        }
+    }
+
+    // After the plugin's rows: Continue Watching, Next Up, My Media, then the rest as the user had them. The sections
+    // are only moved (jellyfin-web finds them by class), and only when the order differs, so nothing loops.
+    function orderHomeSections(container) {
+        loadHomeTypes();
+        if (!state.homeTypes) {
+            return;
+        }
+
+        var sections = [];
+        for (var i = 0; i < 11; i++) {
+            var section = container.querySelector('.section' + i);
+            if (section && section.parentNode === container) {
+                var rank = HOME_RANK[state.homeTypes[i]];
+                sections.push({ node: section, rank: rank === undefined ? 3 : rank, index: i });
+            }
+        }
+
+        sections.sort(function (a, b) { return a.rank - b.rank || a.index - b.index; });
+        var previous = container.querySelector('.rr-home-rows');
+        if (previous && previous.parentNode !== container) {
+            previous = null;
+        }
+
+        sections.forEach(function (s) {
+            var expected = previous ? previous.nextElementSibling : container.firstElementChild;
+            if (expected !== s.node) {
+                container.insertBefore(s.node, expected);
+            }
+
+            previous = s.node;
+        });
     }
 
     function renderHomeRows(root) {
@@ -1309,7 +1373,15 @@
         }
 
         // Wait until jellyfin-web has drawn its standard home, then add ours on top (no Home Screen Sections home).
-        if (!container.querySelector('.section0') || state.homeLoading) {
+        if (!container.querySelector('.section0')) {
+            return;
+        }
+
+        if (BOOT.homeOrder !== false) {
+            orderHomeSections(container);
+        }
+
+        if (state.homeLoading) {
             return;
         }
 

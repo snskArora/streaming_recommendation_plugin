@@ -264,3 +264,11 @@ test('cards: a card outside the included libraries keeps its heart', async (t) =
     await until(() => !env.document.querySelector('.card .rr-hidden-heart'));
     assert.equal(env.document.querySelector('.card .rr-card-rating'), null);
 });
+
+test('home: Continue Watching, Next Up and My Media come first, the rest keeps its order', async (t) => {
+    const sections = [0, 1, 2, 3, 4, 5, 6].map((i) => '<div class="verticalSection section' + i + '"></div>').join('');
+    const route = (m, u) => (/RatingsRecs\/(Recommendations|RateThese)/.test(u) ? { status: 200, body: { Items: [] } } : detailRoute(m, u));
+    const env = load(t, { hash: '#/home', page: '<div class="page homePage"><div class="homeSectionsContainer">' + sections + '</div></div>', route });
+    const order = () => Array.prototype.map.call(env.document.querySelector('.homeSectionsContainer').children, (c) => c.className.replace('verticalSection ', '')).join(' ');
+    await until(() => order() === 'section1 section5 section0 section2 section3 section4 section6');
+});

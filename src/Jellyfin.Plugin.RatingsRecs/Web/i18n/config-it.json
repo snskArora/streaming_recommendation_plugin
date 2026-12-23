@@ -52,6 +52,7 @@
   "homeRowSize": "Elementi per riga in home",
   "similarRowSize": "Elementi in \"Simili, scelti per te\"",
   "showSimilarRow": "Riga \"Simili, scelti per te\" nella pagina dettaglio",
+  "reorderHome": "Ordine della home: le righe del plugin, poi Continua a guardare, Prossimi e I miei media (client web; ha la precedenza sull'ordine scelto da ogni utente per queste tre)",
   "showMenuEntry": "Voce \"Per te\" nei menu",
   "section.libraries": "Librerie",
   "libraries.hint": "Librerie in cui il plugin lavora. Consigli, \"Simili\", \"Già visti, da valutare\" e il selettore dei voti usano solo i titoli delle librerie spuntate; altrove resta il cuore dei Preferiti. Finché nessuna libreria è spuntata non viene consigliato nulla. Salvando una modifica si ricalcolano tutti gli utenti.",

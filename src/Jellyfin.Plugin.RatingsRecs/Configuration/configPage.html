@@ -127,6 +127,12 @@
                                 <span data-rr-i18n="showMenuEntry"></span>
                             </label>
                         </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="rrReorderHome" type="checkbox" is="emby-checkbox" />
+                                <span data-rr-i18n="reorderHome"></span>
+                            </label>
+                        </div>
                         <div id="rrSimilarProviderBlock" hidden>
                             <h4 data-rr-i18n="provider.title"></h4>
                             <div class="fieldDescription" data-rr-i18n="provider.hint"></div>
@@ -406,6 +412,7 @@
                     q('#rrSimilarRowSize').value = config.SimilarRowSize;
                     q('#rrShowSimilarRow').checked = config.ShowSimilarRow;
                     q('#rrShowMenuEntry').checked = config.ShowMenuEntry;
+                    q('#rrReorderHome').checked = config.ReorderHomeSections !== false;
                     q('#rrOverrideSuggestions').checked = config.OverrideSuggestions;
                     q('#rrAverageSeasonWeight').value = config.SeriesAverageSeasonWeight;
                     q('#rrExcludeHatedCollections').checked = config.ExcludeHatedCollections;
@@ -472,6 +479,7 @@
                         config.SimilarRowSize = Math.max(1, Math.round(readNumber('#rrSimilarRowSize', config.SimilarRowSize)));
                         config.ShowSimilarRow = q('#rrShowSimilarRow').checked;
                         config.ShowMenuEntry = q('#rrShowMenuEntry').checked;
+                        config.ReorderHomeSections = q('#rrReorderHome').checked;
                         var included = page.querySelectorAll('.rrIncludedLibrary');
                         if (included.length) {
                             config.IncludedLibraryIds = Array.prototype.filter.call(included, function (c) { return c.checked; })
