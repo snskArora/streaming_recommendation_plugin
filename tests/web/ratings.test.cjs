@@ -377,10 +377,10 @@ test('quiz: Escape postpones it and Done finishes it; both close the dialog', as
     done.find('.rr-quiz-done').dispatchEvent({ type: 'click' });
     await until(() => done.find('.rr-quiz [role="progressbar"]'));
     assert.equal(done.find('.rr-quiz-working').textContent, 'Personalising your recommendations…');
+    const before = done.env.count(/RatingsRecs\/Recommendations/);
     await until(() => !done.find('.rr-quiz'), 6000);
     assert.ok(done.posted.filter((p) => p === 'State').length >= 3);
     assert.ok(done.posted.includes('Finish'));
-    const before = done.env.count(/RatingsRecs\/Recommendations/);
     await until(() => done.env.count(/RatingsRecs\/Recommendations/) > before, 4000);
 });
 
