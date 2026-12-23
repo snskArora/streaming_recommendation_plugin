@@ -44,7 +44,7 @@ function load(t, { hash, page, route, hover = true, boot = {} }) {
         },
         ApiClient: {
             accessToken: () => 'token',
-            getCurrentUserId: () => USER,
+            getCurrentUserId: () => sandbox.__user || USER,
             getUrl: (p) => 'http://server/' + p,
             serverId: () => 'server1',
             getItem: () => Promise.resolve({ Type: 'Movie' }),
@@ -67,6 +67,8 @@ function load(t, { hash, page, route, hover = true, boot = {} }) {
         fragment,
         requests,
         state: sandbox.__ratingsRecs.state,
+        scan: sandbox.__ratingsRecs.scan,
+        setUser: (id) => { sandbox.__user = id; },
         count: (re) => requests.filter((r) => re.test(r.url)).length,
         fireWindow: (type) => (windowListeners[type] || []).forEach((fn) => fn({ type })),
     };
@@ -417,4 +419,16 @@ test('quiz: once enough titles are rated, Done replaces Maybe later while the qu
     assert.equal(q.find('.rr-quiz-later').hidden, true);
     assert.equal(q.find('.rr-quiz-finish').hidden, false);
     assert.equal(q.find('.rr-quiz-finish').textContent, 'Done');
+});
+
+test('quiz: another user signing in on the same page gets their own check', async (t) => {
+    let second = false;
+    const q = quizEnv(t, { State: () => quizInfo({ prompt: second }), Next: () => quizInfo({ cards: QUIZ_CARDS }) });
+    await until(() => q.posted.length === 1);
+    assert.equal(q.find('.rr-quiz'), null);
+    second = true;
+    q.env.setUser('dddddddddddddddddddddddddddddddd');
+    q.env.scan();
+    await until(() => q.find('.rr-quiz .rr-quiz-card'));
+    assert.deepEqual(q.posted, ['State', 'State', 'Next']);
 });

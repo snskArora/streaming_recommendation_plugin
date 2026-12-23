@@ -213,6 +213,12 @@
         if (current !== state.userId) {
             state.userId = current;
             state.homeTypes = null;
+            // Another account signed in on the same page: its quiz is checked afresh, and a dialog left open goes.
+            quiz.checked = false;
+            if (quiz.open) {
+                closeQuiz();
+            }
+
             state.ratings = {};
             state.pending = {};
             state.prefs = null;
