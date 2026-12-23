@@ -224,3 +224,11 @@ test('scope: an item outside the included libraries keeps its heart and gets no 
     assert.equal(env.document.querySelector('.mainDetailButtons .rr-hidden-heart'), null);
     assert.equal(env.state.ratings[ITEM], false);
 });
+
+test('scan: a failing part does not stop the item page selector', async (t) => {
+    const env = load(t, { hash: '#/details?id=' + ITEM + '&serverId=server1', page: DETAIL_PAGE, route: detailRoute });
+    const drawer = env.fragment('<div class="mainDrawer"><a class="navMenuOption" href="#/home"></a></div>');
+    Object.defineProperty(drawer.querySelector('a'), 'parentNode', { get() { throw new Error('boom'); } });
+    env.document.body.appendChild(drawer);
+    await until(() => env.document.querySelector('.mainDetailButtons .rr-rating .rr-toggle'));
+});

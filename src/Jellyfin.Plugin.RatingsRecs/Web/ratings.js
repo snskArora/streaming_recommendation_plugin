@@ -1730,6 +1730,20 @@
         });
     }
 
+    // One part failing on an unexpected page must not stop the others: each is tried on its own and logged once.
+    var failedSteps = {};
+
+    function step(name, fn) {
+        try {
+            fn();
+        } catch (err) {
+            if (!failedSteps[name]) {
+                failedSteps[name] = true;
+                log(name + ' failed and is skipped:', err && err.message);
+            }
+        }
+    }
+
     function scan() {
         try {
             if (!ready() || BOOT.enabled === false) {
@@ -1746,13 +1760,13 @@
 
             var adapter = currentAdapter();
             var root = activePage(adapter);
-            handlePluginPagesRoute();
-            addMenuEntry();
-            renderForYou(root);
-            renderHomeRows(root);
-            renderSimilarRow(root);
-            scanDetail(adapter, root);
-            scanCards(adapter, root);
+            step('plugin pages route', handlePluginPagesRoute);
+            step('menu entry', addMenuEntry);
+            step('for you page', function () { renderForYou(root); });
+            step('home rows', function () { renderHomeRows(root); });
+            step('similar row', function () { renderSimilarRow(root); });
+            step('item page', function () { scanDetail(adapter, root); });
+            step('cards', function () { scanCards(adapter, root); });
         } catch (err) {
             log('unexpected error, page left unchanged:', err && err.message);
         }
