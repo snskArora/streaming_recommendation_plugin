@@ -1,0 +1,63 @@
+name: Changelog preview
+
+# Shows the release notes the next release would get, without releasing anything: run it from the Actions tab.
+# Same action and configuration as release.yml, from the previous release (or the fork's base) to the chosen ref.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to end at
+        required: false
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find the previous release
+        id: previous
+        run: |
+          PREVIOUS="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1 || true)"
+          echo "tag=${PREVIOUS:-fork-base}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Write the release notes
+        continue-on-error: true
+        uses: mikepenz/release-changelog-builder-action@fd5e5bd95bc816fdb5da704f80acfdb18895aca6 # v6.6
+        with:
+          mode: COMMIT
+          configuration: .github/changelog.json
+          fromTag: ${{ steps.previous.outputs.tag }}
+          toTag: ${{ steps.previous.outputs.sha }}
+          outputFile: release-notes.md
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Show them
+        env:
+          PREVIOUS: ${{ steps.previous.outputs.tag }}
+        run: |
+          {
+            echo "## Release notes since $PREVIOUS"
+            echo
+            if grep -q '[^[:space:]]' release-notes.md 2>/dev/null; then
+              cat release-notes.md
+            else
+              echo "_The action gave nothing; the release would fall back to the plain commit titles:_"
+              echo
+              git log --no-merges --pretty='- %s' "$PREVIOUS..HEAD"
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"

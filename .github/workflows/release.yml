@@ -1,7 +1,8 @@
 name: Release
 
-# Releasing = add a "## [X.Y.Z] - date" section to CHANGELOG.md on main, then push the tag vX.Y.Z (design section 10.4).
-# This workflow builds both zips, publishes the GitHub Release and adds the new versions to manifest.json on main.
+# Releasing = push the tag vX.Y.Z on a commit of main (./scripts/release.sh X.Y.Z does it after a few checks).
+# This workflow writes the release notes from the commits since the previous release (.github/changelog.json), builds the
+# zip, publishes the GitHub Release, adds the new version to manifest.json and writes it into build.yaml on main.
 # Least privilege: "build" runs every build tool with a read-only token that is not kept in .git/config; only "publish",
 # which builds nothing, can write. Actions are pinned to full commit SHAs.
 
@@ -22,6 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+      pull-requests: read
     outputs:
       timestamp: ${{ steps.tag.outputs.timestamp }}
     steps:
@@ -58,15 +60,46 @@ jobs:
           node --test tests/web/ratings.test.cjs
           dotnet test Jellyfin.Plugin.RatingsRecommendations.sln -c Release
 
-      - name: Package (both zips, reproducible)
-        run: bash ./build.sh --version "$PLUGIN_VERSION"
+      # The previous release is the highest other vX.Y.Z tag; before the first release of the fork, the fork's base.
+      - name: Find the previous release
+        id: previous
+        run: |
+          PREVIOUS="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -vx "$GITHUB_REF_NAME" | head -n 1 || true)"
+          echo "tag=${PREVIOUS:-fork-base}" >> "$GITHUB_OUTPUT"
 
-      # The tag's own release script, build.yaml and CHANGELOG.md: the manifest entries must describe these zips.
+      # Release notes from the commit titles (Conventional Commits): feat = Added, fix/perf = Fixed; chore, ci, docs
+      # and test commits are left out.
+      - name: Write the release notes
+        continue-on-error: true
+        uses: mikepenz/release-changelog-builder-action@fd5e5bd95bc816fdb5da704f80acfdb18895aca6 # v6.6
+        with:
+          mode: COMMIT
+          configuration: .github/changelog.json
+          fromTag: ${{ steps.previous.outputs.tag }}
+          toTag: ${{ github.ref_name }}
+          outputFile: release-notes.md
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      # A release is never blocked by its notes: if the step above gave nothing, the plain commit titles are used.
+      - name: Check the release notes
+        env:
+          PREVIOUS: ${{ steps.previous.outputs.tag }}
+        run: |
+          if ! grep -q '[^[:space:]]' release-notes.md 2>/dev/null; then
+            git log --no-merges --pretty='- %s' "$PREVIOUS..$GITHUB_REF_NAME" > release-notes.md
+          fi
+          grep -q '[^[:space:]]' release-notes.md || echo "- No user-facing changes." > release-notes.md
+          cat release-notes.md
+
+      - name: Package (reproducible)
+        run: bash ./build.sh --version "$PLUGIN_VERSION" --changelog-file release-notes.md
+
+      # The tag's own release script, build.yaml and release notes: the manifest entries must describe this zip.
       - name: Collect the release files
         run: |
           mkdir release
-          cp artifacts/*.zip artifacts/*.md5 artifacts/*.sha256 build.yaml CHANGELOG.md scripts/release.mjs release/
-          node scripts/release.mjs notes "${GITHUB_REF_NAME#v}" > release/release-notes.md
+          cp artifacts/*.zip artifacts/*.md5 artifacts/*.sha256 build.yaml release-notes.md scripts/release.mjs release/
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -112,17 +145,18 @@ jobs:
         with:
           ref: main
 
-      - name: Add the versions to manifest.json on main
+      - name: Add the version to manifest.json and build.yaml on main
         env:
           RELEASE: ${{ runner.temp }}/release
           RELEASE_TIMESTAMP: ${{ needs.build.outputs.timestamp }}
         run: |
           node "$RELEASE/release.mjs" manifest --tag "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --timestamp "$RELEASE_TIMESTAMP" \
-            --artifacts "$RELEASE" --build-yaml "$RELEASE/build.yaml" --changelog "$RELEASE/CHANGELOG.md"
+            --artifacts "$RELEASE" --build-yaml "$RELEASE/build.yaml" --notes "$RELEASE/release-notes.md"
+          node "$RELEASE/release.mjs" bump --tag "$GITHUB_REF_NAME" --build-yaml build.yaml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add manifest.json
-          git commit -m "chore: add $GITHUB_REF_NAME to manifest.json"
+          git add manifest.json build.yaml
+          git commit -m "chore: release $GITHUB_REF_NAME (manifest.json, build.yaml)"
           # A push to main during the release must not leave a Release without manifest entries.
           for attempt in 1 2 3; do
             git push origin main && exit 0

@@ -1,0 +1,24 @@
+{
+  "template": "#{{CHANGELOG}}",
+  "commit_template": "- #{{TITLE}}",
+  "empty_template": "- No user-facing changes.",
+  "categories": [
+    { "title": "### Added", "labels": ["feat"] },
+    { "title": "### Fixed", "labels": ["fix", "perf"] },
+    { "title": "### Other", "labels": [] }
+  ],
+  "ignore_labels": ["build", "chore", "ci", "docs", "refactor", "revert", "style", "test"],
+  "label_extractor": [
+    {
+      "pattern": "^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\\([^)]*\\))?!?: [\\s\\S]*$",
+      "on_property": "title",
+      "target": "$1"
+    }
+  ],
+  "transformers": [
+    {
+      "pattern": "^- (?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(?:\\([^)]*\\))?!?: ",
+      "target": "- "
+    }
+  ]
+}
