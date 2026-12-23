@@ -18,6 +18,9 @@ fail() { echo "Not released: $1" >&2; exit 1; }
 [ -z "$(git status --porcelain)" ] || fail "commit or stash your changes first."
 git fetch --quiet --tags origin main
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || fail "main and origin/main differ: push or pull first."
+if git log -1 --pretty=%B | grep -qiE '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^skip-checks: *true'; then
+  fail "the last commit's message contains a skip marker such as [skip ci]: GitHub would not run the release. Add a commit without it."
+fi
 if git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then fail "tag $TAG already exists (a version is never reused)."; fi
 
 PREVIOUS="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)"

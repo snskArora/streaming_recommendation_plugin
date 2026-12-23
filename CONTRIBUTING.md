@@ -79,6 +79,8 @@ It checks the branch, the working tree, that `main` equals `origin/main` and tha
 last one, lists the commits going into the release, asks for confirmation and pushes the tag `vX.Y.Z`. Nothing is edited
 by hand: no version bump, no changelog section.
 
+The commit being tagged must not contain a skip marker such as `[skip ci]` anywhere in its message, not even as quoted text: GitHub then skips every workflow for it, the release included. The script refuses such a commit.
+
 `.github/workflows/release.yml` then:
 
 1. checks that the tag is on `main` and runs the tests;
