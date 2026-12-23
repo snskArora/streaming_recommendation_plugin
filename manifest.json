@@ -7,6 +7,15 @@
     "owner": "snskArora",
     "category": "General",
     "imageUrl": "https://raw.githubusercontent.com/snskArora/streaming_recommendation_plugin/main/assets/logo.png",
-    "versions": []
+    "versions": [
+      {
+        "version": "1.1.0.0",
+        "changelog": "### Added\n\n- feat(config,ratings,libraries,recommendations,api,web,ci): new rating scale, library filter\n- feat(web): rate from poster hover, level colours, hide the heart on 12.4 React cards\n- feat(web,config): home rows within page margins with larger posters, fixed home section order\n- feat(web,config): native home rows with hover controls and scroll arrows, fixed home section order\n- feat(quiz,api,config,web): taste quiz with per-user state, title picker, overlay and retake\n- feat(quiz,config,web): quiz on by default, reload home rows once the post-quiz recompute is ready\n- feat(quiz,web): reaching the target completes the quiz for good, Done after 10 ratings, progress bar with auto-close\n- feat(web): native cards with hover controls on the Similar row and the For you page\n\n### Fixed\n\n- fix(web): run each part of the client script on its own so one failure cannot stop the rest\n- fix(web): build native home rows from markup (Jellyfin's createElement rejects the options form), fall back to the simple row on failure\n- fix(web,quiz): reload home rows after the quiz once the recompute is ready; tests for the prompt rules\n- fix(quiz,web): read posters from the item so the quiz finds titles; quiz icon, quieter For you page\n- fix(web): check the quiz again when another user signs in on the same page\n- fix(release): refuse to tag a commit whose message would make GitHub skip the release",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/snskArora/streaming_recommendation_plugin/releases/download/v1.1.0/ratings-recommendations_1.1.0.0_jf12.zip",
+        "checksum": "c9dae9c39aacefad67d1624cabab2308",
+        "timestamp": "2026-12-23T21:22:45Z"
+      }
+    ]
   }
 ]
