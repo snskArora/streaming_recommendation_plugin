@@ -26,6 +26,7 @@ public sealed class QuizServiceTests : IDisposable
     private readonly List<Guid> _recomputed = [];
     private readonly RatingStore _store;
     private readonly QuizService _quiz;
+    private bool _listWithoutImages;
 
     public QuizServiceTests()
     {
@@ -36,7 +37,7 @@ public sealed class QuizServiceTests : IDisposable
 
         _store = new RatingStore(_dir.Path, NullLogger<RatingStore>.Instance, _clock);
         _quiz = new QuizService(
-            new ListLibrary(_items),
+            new ListLibrary(_items, () => _listWithoutImages),
             new OneUser(_user),
             _store,
             _config,
@@ -253,6 +254,18 @@ public sealed class QuizServiceTests : IDisposable
         Assert.True(state.Ended);
     }
 
+    // The plugin lists the library without image data (docs/REVIEW.md PERF-2): the poster must be read from the item itself.
+    [Fact]
+    public void LibraryListWithoutImageData_StillGivesTitles()
+    {
+        _listWithoutImages = true;
+
+        var state = _quiz.Next(_user, 6);
+
+        Assert.Equal(6, state.Cards.Count);
+        Assert.False(state.Ended);
+    }
+
     [Fact]
     public void TheQuizSurvivesAReloadOfTheStore()
     {
@@ -288,12 +301,21 @@ public sealed class QuizServiceTests : IDisposable
         public bool IsAdministrator(User user) => false;
     }
 
-    private sealed class ListLibrary(List<BaseItem> all) : ILibraryGateway
+    private sealed class ListLibrary(List<BaseItem> all, Func<bool> withoutImages) : ILibraryGateway
     {
         public BaseItem? GetItem(Guid id) => all.FirstOrDefault(i => i.Id == id);
 
         public IReadOnlyList<BaseItem> GetItems(User? user, IReadOnlyList<BaseItemKind> kinds, bool? isFavorite = null, bool? isPlayed = null, bool? isResumable = null, bool withUserData = true)
-            => isPlayed == true ? [] : all.Where(i => kinds.Contains(i.GetBaseItemKind())).ToList();
+            => isPlayed == true ? [] : all.Where(i => kinds.Contains(i.GetBaseItemKind())).Select(i => withoutImages() ? Bare(i) : i).ToList();
+
+        private static BaseItem Bare(BaseItem item) => new Movie
+        {
+            Id = item.Id,
+            Name = item.Name,
+            Genres = item.Genres,
+            ProductionYear = item.ProductionYear,
+            CommunityRating = item.CommunityRating,
+        };
 
         public bool IsVisible(BaseItem item, User user) => true;
 

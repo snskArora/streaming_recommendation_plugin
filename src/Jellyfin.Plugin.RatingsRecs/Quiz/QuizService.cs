@@ -27,6 +27,7 @@ public sealed class QuizService
     public const int MaxBatch = 12;
 
     private const int OverviewLength = 220;
+    private const int PosterAttempts = 8;
     private static readonly TimeSpan PlayedCacheLifetime = TimeSpan.FromMinutes(10);
 
     private readonly ILibraryGateway _library;
@@ -127,7 +128,7 @@ public sealed class QuizService
 
             var take = Math.Clamp(count, 1, MaxBatch);
             var pool = BuildPool(user, state, config);
-            var pending = state.Pending.Where(pool.ContainsKey).ToList();
+            var pending = state.Pending.Where(id => pool.ContainsKey(id) && HasPoster(id)).ToList();
             if (pending.Count == 0)
             {
                 var remaining = Limit(state, config) - state.Answers.Count;
@@ -140,7 +141,22 @@ public sealed class QuizService
                     CurrentYear = Now.Year,
                     Seed = BitConverter.ToInt32(user.Id.ToByteArray(), 0) ^ (state.Run * 397),
                 };
-                pending = QuizPicker.NextBatch(pool.Values.Select(p => p.Candidate).ToList(), state.Answers, options, Math.Min(take, remaining)).ToList();
+                var want = Math.Min(take, remaining);
+                var candidates = pool.Values.Select(p => p.Candidate).ToList();
+
+                // The library list carries no image data: the poster is checked on the few titles picked, and a title
+                // without one is replaced by the next pick.
+                for (var attempt = 0; attempt < PosterAttempts && pending.Count < want && candidates.Count > 0; attempt++)
+                {
+                    var batch = QuizPicker.NextBatch(candidates, state.Answers, options, want - pending.Count);
+                    if (batch.Count == 0)
+                    {
+                        break;
+                    }
+
+                    pending.AddRange(batch.Where(HasPoster));
+                    candidates = candidates.Where(c => !batch.Contains(c.Id)).ToList();
+                }
             }
 
             if (changed || !pending.SequenceEqual(state.Pending))
@@ -149,7 +165,7 @@ public sealed class QuizService
                 Write(user.Id, state);
             }
 
-            var cards = pending.Take(take).Select(id => Card(pool[id].Item)).ToList();
+            var cards = pending.Take(take).Select(id => Card(_library.GetItem(id) ?? pool[id].Item)).ToList();
             var dto = Describe(state, cards);
 
             // Nothing left to ask: the run is over even if the target was not reached.
@@ -364,7 +380,7 @@ public sealed class QuizService
         var pool = new Dictionary<Guid, (QuizCandidate Candidate, BaseItem Item)>();
         foreach (var item in _library.GetItems(user, RateableItems.Kinds, withUserData: false))
         {
-            if (rated.Contains(item.Id) || answered.Contains(item.Id) || !item.HasImage(ImageType.Primary))
+            if (rated.Contains(item.Id) || answered.Contains(item.Id))
             {
                 continue;
             }
@@ -384,6 +400,8 @@ public sealed class QuizService
 
         return pool;
     }
+
+    private bool HasPoster(Guid itemId) => _library.GetItem(itemId)?.HasImage(ImageType.Primary) == true;
 
     private HashSet<Guid> PickIds(User user, string? collectionName)
     {

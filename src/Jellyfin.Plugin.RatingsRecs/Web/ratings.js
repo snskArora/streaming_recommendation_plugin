@@ -28,6 +28,8 @@
     // also when two are drawn side by side ("Hate it" / "Amazing").
     var THUMB_UP = 'M7.5 10.5l3.4-6.6c.2-.5.7-.8 1.2-.8 1.2 0 2.1 1.1 1.9 2.3L13.6 9h5.3c1.3 0 2.2 1.2 1.9 2.5l-1.5 6.3c-.3 1.3-1.4 2.2-2.7 2.2H7.5zM3.2 10.5h4.3V20H3.2z';
 
+    // A card with a tick and a line: the taste quiz.
+    var QUIZ_ICON = 'M5 4h14v16H5zM8.5 9.5l1.6 1.6 3.2-3.4M8.5 15.5h7';
     var NEUTRAL_FACE = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8.8 9.6v.4M15.2 9.6v.4M8.5 15h7';
 
     /*
@@ -1713,11 +1715,11 @@
         addModernUserMenuEntry();
     }
 
-    function setButtonContent(button, text) {
-        // Keeps the MUI start-icon span, replaces its SVG with our thumb and the label text.
+    function setButtonContent(button, text, path) {
+        // Keeps the MUI start-icon span, replaces its SVG with our icon (the thumb unless another is given) and the label text.
         var icon = button.querySelector('.MuiButton-startIcon, .MuiListItemIcon-root');
         if (icon) {
-            icon.innerHTML = svg(THUMB_UP, false);
+            icon.innerHTML = svg(path || THUMB_UP, false);
         }
 
         var label = button.querySelector('.MuiListItemText-primary, .MuiTypography-root');
@@ -1857,7 +1859,12 @@
         });
         block.appendChild(label);
         block.appendChild(select);
-        block.appendChild(el('p', 'rr-prefs-hint', t('prefs.hint')));
+        // The explanation is a tooltip and the accessible description, not a line of its own.
+        var hint = el('p', 'rr-prefs-hint rr-sr-only', t('prefs.hint'));
+        hint.id = 'rr-series-mode-hint';
+        select.title = t('prefs.hint');
+        select.setAttribute('aria-describedby', hint.id);
+        block.appendChild(hint);
         return block;
     }
 
@@ -1916,11 +1923,18 @@
 
         var type = forYouType();
         var page = el('div', 'rr-foryou padded-left padded-right');
-        page.appendChild(el('h1', 'rr-foryou-title', t('forYou.title')));
+        // Title with the quiz as a small quiet action beside it; then one bar: tabs left, the series preference right.
+        var top = el('div', 'rr-foryou-top');
+        top.appendChild(el('h1', 'rr-foryou-title', t('forYou.title')));
         if (BOOT.quiz) {
-            page.appendChild(quizButton('rr-quiz-retake emby-button raised', t('quiz.retake'), retakeQuiz));
+            var retake = quizButton('rr-quiz-retake', '', retakeQuiz);
+            retake.innerHTML = svg(QUIZ_ICON, false) + '<span></span>';
+            retake.querySelector('span').textContent = t('quiz.retake');
+            top.appendChild(retake);
         }
 
+        page.appendChild(top);
+        var bar = el('div', 'rr-foryou-bar');
         // Links that navigate, not ARIA tabs (there are no tab panels): the current one is marked aria-current (A11Y-5).
         var tabs = el('nav', 'rr-tabs');
         tabs.setAttribute('aria-label', t('forYou.title'));
@@ -1933,8 +1947,9 @@
 
             tabs.appendChild(a);
         });
-        page.appendChild(tabs);
-        page.appendChild(preferencesBlock());
+        bar.appendChild(tabs);
+        bar.appendChild(preferencesBlock());
+        page.appendChild(bar);
         var body = el('div', 'rr-foryou-body');
         body.appendChild(el('p', 'rr-foryou-status', '…'));
         body.setAttribute('aria-busy', 'true');
@@ -1974,8 +1989,9 @@
 
             if (toRate.Items && toRate.Items.length) {
                 renderSection(body, t('rateThese'), toRate, false, 'rate');
-            } else {
-                // Nothing watched left to rate: say how to get there (also the target of #/ratingsrecs?section=rate).
+            } else if (forYouSection() === 'rate') {
+                // Reached through "Watched, to rate" with nothing left to rate: say how to get there. Otherwise the
+                // empty section is left out.
                 var empty = el('section', 'rr-section');
                 empty.id = 'rr-section-rate';
                 empty.appendChild(el('h2', 'rr-section-title', t('rateThese')));
@@ -2025,20 +2041,35 @@
 
     function retakeQuiz() {
         if (!quiz.open) {
-            loadQuiz('POST', 'Quiz/Restart');
+            loadQuiz('POST', 'Quiz/Restart', true);
         }
     }
 
-    function loadQuiz(method, path) {
+    function loadQuiz(method, path, asked) {
         request(method, path).then(function (info) {
             var hasCards = !!(info && info.cards && info.cards.length);
-            // Nothing to ask (empty library, everything rated): stay out of the way.
-            if (!info || !info.enabled || quiz.open || (!hasCards && !info.shown)) {
+            if (quiz.open) {
+                return;
+            }
+
+            // Nothing to ask (quiz off, empty library, everything rated): stay out of the way, but say so when the
+            // user asked for the quiz.
+            if (!info || !info.enabled || (!hasCards && !info.shown)) {
+                log('quiz not opened:', !info || !info.enabled ? 'switched off or no library chosen' : 'no title to ask');
+                if (asked) {
+                    toast(t('quiz.endEmpty'));
+                }
+
                 return;
             }
 
             openQuiz(info);
-        }, quizFailed);
+        }, function (err) {
+            quizFailed(err);
+            if (asked) {
+                toast(t('loadError'));
+            }
+        });
     }
 
     function quizFailed(err) {
@@ -2350,7 +2381,7 @@
         var item = settings.cloneNode(true);
         item.classList.add('rr-usermenu-quiz');
         item.setAttribute('href', '#/ratingsrecs');
-        setButtonContent(item, t('quiz.retake'));
+        setButtonContent(item, t('quiz.retake'), QUIZ_ICON);
         item.addEventListener('click', function (e) {
             e.preventDefault();
             retakeQuiz();
