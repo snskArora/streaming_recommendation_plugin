@@ -512,7 +512,7 @@ public sealed class RatingStore : IRatingStore
             SchemaVersion = CurrentSchemaVersion,
             UserId = userId,
             Ratings = user.Ratings.Values.OrderBy(r => r.CreatedUtc).ThenBy(r => r.ItemId).ToList(),
-            Preferences = user.Preferences.SeriesMode is null ? null : user.Preferences,
+            Preferences = user.Preferences.SeriesMode is null && user.Preferences.Quiz is null ? null : user.Preferences,
         };
 
         try

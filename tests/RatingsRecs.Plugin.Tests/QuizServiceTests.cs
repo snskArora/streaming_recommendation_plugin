@@ -1,0 +1,283 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Jellyfin.Data.Enums;
+using Jellyfin.Database.Implementations.Entities;
+using Jellyfin.Plugin.RatingsRecs.Compat;
+using Jellyfin.Plugin.RatingsRecs.Configuration;
+using Jellyfin.Plugin.RatingsRecs.Quiz;
+using Jellyfin.Plugin.RatingsRecs.Ratings;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Entities.Movies;
+using MediaBrowser.Model.Entities;
+using Microsoft.Extensions.Logging.Abstractions;
+using RatingsRecs.Plugin.Tests.Support;
+using Xunit;
+
+namespace RatingsRecs.Plugin.Tests;
+
+public sealed class QuizServiceTests : IDisposable
+{
+    private readonly TempDirectory _dir = new();
+    private readonly User _user = new("viewer", "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider", "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider");
+    private readonly FixedConfig _config = new();
+    private readonly ManualTimeProvider _clock = new(new DateTimeOffset(2026, 12, 23, 10, 0, 0, TimeSpan.Zero));
+    private readonly List<BaseItem> _items = [];
+    private readonly List<Guid> _recomputed = [];
+    private readonly RatingStore _store;
+    private readonly QuizService _quiz;
+
+    public QuizServiceTests()
+    {
+        for (var i = 0; i < 60; i++)
+        {
+            _items.Add(Film("Film " + i, "Genre " + (i % 12), 1960 + i, 5 + (i % 5)));
+        }
+
+        _store = new RatingStore(_dir.Path, NullLogger<RatingStore>.Instance, _clock);
+        _quiz = new QuizService(
+            new ListLibrary(_items),
+            new OneUser(_user),
+            _store,
+            _config,
+            _clock,
+            (user, id, value) =>
+            {
+                _store.SetExplicit(user.Id, id, "Movie", value);
+                return true;
+            },
+            (user, id) => _store.Remove(user.Id, id),
+            _ => [],
+            _recomputed.Add);
+    }
+
+    public void Dispose() => _dir.Dispose();
+
+    private static Movie Film(string name, string genre, int year, float rating, bool image = true) => new()
+    {
+        Id = Guid.NewGuid(),
+        Name = name,
+        Genres = [genre],
+        ProductionYear = year,
+        CommunityRating = rating,
+        Overview = "  A  long\noverview. ",
+        ImageInfos = image ? [new ItemImageInfo { Type = ImageType.Primary, Path = "/poster.jpg" }] : [],
+    };
+
+    [Fact]
+    public void NewUser_IsPrompted_AndNextOpensTheQuizWithSixTitles()
+    {
+        Assert.True(_quiz.State(_user).Prompt);
+        Assert.Equal(QuizStatuses.New, _quiz.State(_user).Status);
+
+        var next = _quiz.Next(_user, 6);
+
+        Assert.Equal(QuizStatuses.Open, next.Status);
+        Assert.Equal(6, next.Cards.Count);
+        Assert.Equal("A long overview.", next.Cards[0].Overview);
+        Assert.Equal(10, next.Target);
+        Assert.Equal(30, next.MaxCards);
+    }
+
+    [Fact]
+    public void QuizOff_OrNoLibraryChosen_NeverPrompts()
+    {
+        _config.Current.QuizEnabled = false;
+        Assert.False(_quiz.State(_user).Prompt);
+        Assert.Empty(_quiz.Next(_user, 6).Cards);
+
+        _config.Current.QuizEnabled = true;
+        _config.Current.IncludedLibraryIds = [];
+        Assert.False(_quiz.State(_user).Prompt);
+        Assert.Empty(_quiz.Next(_user, 6).Cards);
+        Assert.Equal(QuizStatuses.New, _quiz.State(_user).Status);
+    }
+
+    [Fact]
+    public void AReload_ResumesOnTheSameTitles()
+    {
+        var first = _quiz.Next(_user, 6).Cards.Select(c => c.ItemId).ToList();
+        _quiz.Answer(_user, first[0], "1");
+
+        Assert.Equal(first.Skip(1), _quiz.Next(_user, 6).Cards.Select(c => c.ItemId));
+    }
+
+    [Fact]
+    public void ALevel_RatesTheTitle_UnseenDoesNot_AndBothCountAsShown()
+    {
+        var cards = _quiz.Next(_user, 6).Cards;
+
+        _quiz.Answer(_user, cards[0].ItemId, "3");
+        var state = _quiz.Answer(_user, cards[1].ItemId, "unseen")!;
+
+        Assert.Equal(3, _store.Get(_user.Id, cards[0].ItemId)!.Value);
+        Assert.Null(_store.Get(_user.Id, cards[1].ItemId));
+        Assert.Equal(1, state.Rated);
+        Assert.Equal(2, state.Shown);
+    }
+
+    [Fact]
+    public void AnswersOutsideTheHandedOutTitles_OrInvalid_AreRefused()
+    {
+        var cards = _quiz.Next(_user, 6).Cards;
+
+        Assert.Null(_quiz.Answer(_user, _items.First(i => cards.All(c => c.ItemId != i.Id)).Id, "1"));
+        Assert.Null(_quiz.Answer(_user, cards[0].ItemId, "2"));
+        Assert.Null(_quiz.Answer(_user, cards[0].ItemId, null));
+        Assert.Empty(_store.GetAll(_user.Id));
+    }
+
+    [Fact]
+    public void Undo_RemovesTheLastRating_AndAsksTheTitleAgain()
+    {
+        var cards = _quiz.Next(_user, 6).Cards;
+        _quiz.Answer(_user, cards[0].ItemId, "-3");
+
+        var undone = _quiz.Undo(_user);
+
+        Assert.Null(_store.Get(_user.Id, cards[0].ItemId));
+        Assert.Equal(cards[0].ItemId, undone.Cards[0].ItemId);
+        Assert.Equal(0, undone.Shown);
+        Assert.False(undone.CanUndo);
+    }
+
+    [Fact]
+    public void TenRatings_EndTheRun_KeepGoingContinuesUpToForty()
+    {
+        Rate(10);
+        var ended = _quiz.Next(_user, 6);
+        Assert.True(ended.Ended);
+        Assert.Empty(ended.Cards);
+        Assert.True(ended.CanExtend);
+
+        _quiz.Finish(_user, "extend");
+        Rate(30);
+
+        var state = _quiz.Next(_user, 6);
+        Assert.True(state.Ended);
+        Assert.Equal(40, state.Shown);
+        Assert.False(state.CanExtend);
+    }
+
+    [Fact]
+    public void ThirtyTitlesWithoutTenRatings_EndTheRun()
+    {
+        for (var i = 0; i < 30; i++)
+        {
+            _quiz.Answer(_user, _quiz.Next(_user, 6).Cards[0].ItemId, "unseen");
+        }
+
+        var state = _quiz.Next(_user, 6);
+        Assert.True(state.Ended);
+        Assert.Equal(0, state.Rated);
+        Assert.Empty(_store.GetAll(_user.Id));
+    }
+
+    [Fact]
+    public void Done_RecomputesTheUserAtOnce_AndNeverPromptsAgain()
+    {
+        Rate(10);
+
+        Assert.Equal(QuizStatuses.Done, _quiz.Finish(_user, "done")!.Status);
+
+        Assert.Equal(new[] { _user.Id }, _recomputed);
+        Assert.False(_quiz.State(_user).Prompt);
+    }
+
+    [Fact]
+    public void MaybeLater_OneReminderAfterThreeDays_ThenNoMore()
+    {
+        _quiz.Next(_user, 6);
+
+        Assert.Equal(QuizStatuses.Skipped, _quiz.Finish(_user, "later")!.Status);
+        Assert.False(_quiz.State(_user).Prompt);
+        _clock.Advance(TimeSpan.FromDays(2.9));
+        Assert.False(_quiz.State(_user).Prompt);
+        _clock.Advance(TimeSpan.FromDays(0.2));
+        Assert.True(_quiz.State(_user).Prompt);
+
+        _quiz.Next(_user, 6);
+        Assert.Equal(QuizStatuses.Dismissed, _quiz.Finish(_user, "later")!.Status);
+        _clock.Advance(TimeSpan.FromDays(30));
+        Assert.False(_quiz.State(_user).Prompt);
+        Assert.Null(_quiz.Finish(_user, "whatever"));
+    }
+
+    [Fact]
+    public void Retake_AsksOnlyUnratedTitles_AndKeepsTheOldRatings()
+    {
+        Rate(10);
+        _quiz.Finish(_user, "done");
+        var rated = _store.GetAll(_user.Id).Select(r => r.ItemId).ToHashSet();
+
+        var retake = _quiz.Restart(_user);
+
+        Assert.Equal(QuizStatuses.Open, retake.Status);
+        Assert.Equal(2, retake.Run);
+        Assert.Equal(0, retake.Rated);
+        Assert.NotEmpty(retake.Cards);
+        Assert.DoesNotContain(retake.Cards, c => rated.Contains(c.ItemId));
+        Assert.Equal(10, _store.GetAll(_user.Id).Count);
+    }
+
+    [Fact]
+    public void TitlesWithoutAPoster_AreNeverAsked()
+    {
+        _items.Clear();
+        _items.Add(Film("No poster", "Drama", 2000, 9, image: false));
+
+        var state = _quiz.Next(_user, 6);
+
+        Assert.Empty(state.Cards);
+        Assert.True(state.Ended);
+    }
+
+    [Fact]
+    public void TheQuizSurvivesAReloadOfTheStore()
+    {
+        var cards = _quiz.Next(_user, 6).Cards;
+        _quiz.Answer(_user, cards[0].ItemId, "1");
+
+        var reloaded = new RatingStore(_dir.Path, NullLogger<RatingStore>.Instance, _clock).GetPreferences(_user.Id).Quiz!;
+
+        Assert.Equal(QuizStatuses.Open, reloaded.Status);
+        Assert.Single(reloaded.Answers);
+        Assert.Equal(cards.Skip(1).Select(c => c.ItemId), reloaded.Pending);
+    }
+
+    private void Rate(int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            Assert.NotNull(_quiz.Answer(_user, _quiz.Next(_user, 6).Cards[0].ItemId, "1"));
+        }
+    }
+
+    private sealed class FixedConfig : IPluginConfigProvider
+    {
+        public PluginConfiguration Current { get; } = new() { QuizEnabled = true, IncludedLibraryIds = ["library"] };
+    }
+
+    private sealed class OneUser(User user) : IUserGateway
+    {
+        public User? GetUser(Guid id) => id == user.Id ? user : null;
+
+        public IReadOnlyList<User> GetUsers() => [user];
+
+        public bool IsAdministrator(User user) => false;
+    }
+
+    private sealed class ListLibrary(List<BaseItem> all) : ILibraryGateway
+    {
+        public BaseItem? GetItem(Guid id) => all.FirstOrDefault(i => i.Id == id);
+
+        public IReadOnlyList<BaseItem> GetItems(User? user, IReadOnlyList<BaseItemKind> kinds, bool? isFavorite = null, bool? isPlayed = null, bool? isResumable = null, bool withUserData = true)
+            => isPlayed == true ? [] : all.Where(i => kinds.Contains(i.GetBaseItemKind())).ToList();
+
+        public bool IsVisible(BaseItem item, User user) => true;
+
+        public IReadOnlyDictionary<Guid, IReadOnlyList<PersonInfo>> GetPeople(IReadOnlyList<BaseItem> items) => new Dictionary<Guid, IReadOnlyList<PersonInfo>>();
+
+        public IReadOnlyList<Guid> GetLibraryIds(BaseItem item) => [];
+    }
+}

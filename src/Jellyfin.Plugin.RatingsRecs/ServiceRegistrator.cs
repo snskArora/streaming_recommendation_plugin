@@ -7,6 +7,7 @@ using Jellyfin.Plugin.RatingsRecs.Configuration;
 using Jellyfin.Plugin.RatingsRecs.Home;
 using Jellyfin.Plugin.RatingsRecs.Hooks;
 using Jellyfin.Plugin.RatingsRecs.Libraries;
+using Jellyfin.Plugin.RatingsRecs.Quiz;
 using Jellyfin.Plugin.RatingsRecs.Ratings;
 using Jellyfin.Plugin.RatingsRecs.Recommendations;
 using Jellyfin.Plugin.RatingsRecs.Web;
@@ -63,6 +64,20 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<RecomputeScheduler>();
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<RecomputeScheduler>());
         serviceCollection.AddSingleton<RecommendationPresenter>();
+        serviceCollection.AddSingleton(sp =>
+        {
+            var ratings = sp.GetRequiredService<RatingsService>();
+            return new QuizService(
+                sp.GetRequiredService<ILibraryGateway>(),
+                sp.GetRequiredService<IUserGateway>(),
+                sp.GetRequiredService<IRatingStore>(),
+                sp.GetRequiredService<IPluginConfigProvider>(),
+                sp.GetRequiredService<TimeProvider>(),
+                (user, itemId, value) => ratings.Set(user, itemId, value, true, out _) == RatingOutcome.Ok,
+                (user, itemId) => ratings.Remove(user, itemId),
+                userId => sp.GetRequiredService<RecommendationService>().Get(userId)?.RateThese ?? [],
+                userId => sp.GetRequiredService<RecomputeScheduler>().ScheduleUser(userId, TimeSpan.Zero));
+        });
 
         serviceCollection.AddSingleton<HookStatusRegistry>();
         serviceCollection.AddHostedService<CompatibilityCheck>();

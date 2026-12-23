@@ -110,6 +110,36 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether the home screen shows Continue Watching, Next Up and My Media right after the plugin's rows.</summary>
     public bool ReorderHomeSections { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether users are offered the taste quiz.</summary>
+    public bool QuizEnabled { get; set; }
+
+    /// <summary>Gets or sets the number of ratings after which a quiz run ends.</summary>
+    public int QuizTargetRatings { get; set; } = 10;
+
+    /// <summary>Gets or sets the number of titles after which a quiz run ends.</summary>
+    public int QuizMaxCards { get; set; } = 30;
+
+    /// <summary>Gets or sets the number of titles a run can reach with "Keep going".</summary>
+    public int QuizMaxCardsExtended { get; set; } = 40;
+
+    /// <summary>Gets or sets the days after which a postponed quiz is offered once more.</summary>
+    public int QuizReminderDays { get; set; } = 3;
+
+    /// <summary>Gets or sets the share of series among the quiz titles (0-1).</summary>
+    public double QuizSeriesShare { get; set; } = 0.25;
+
+    /// <summary>Gets or sets the name of the optional collection whose titles are asked early.</summary>
+    public string QuizPicksCollection { get; set; } = "Quiz picks";
+
+    /// <summary>Gets or sets the weight of the community rating when choosing quiz titles.</summary>
+    public double QuizWeightRating { get; set; } = 0.45;
+
+    /// <summary>Gets or sets the weight of how many other users played a title when choosing quiz titles.</summary>
+    public double QuizWeightPlayed { get; set; } = 0.35;
+
+    /// <summary>Gets or sets the weight of recency when choosing quiz titles.</summary>
+    public double QuizWeightRecency { get; set; } = 0.20;
+
     /// <summary>
     /// Gets or sets a value indicating whether Jellyfin 10.11's <c>/Items/Suggestions</c> and <c>/Movies/Recommendations</c>
     /// responses are replaced with the user's recommendations (off by default: it depends on Jellyfin internals).

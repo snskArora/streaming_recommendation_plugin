@@ -1917,6 +1917,10 @@
         var type = forYouType();
         var page = el('div', 'rr-foryou padded-left padded-right');
         page.appendChild(el('h1', 'rr-foryou-title', t('forYou.title')));
+        if (BOOT.quiz) {
+            page.appendChild(quizButton('rr-quiz-retake emby-button raised', t('quiz.retake'), retakeQuiz));
+        }
+
         // Links that navigate, not ARIA tabs (there are no tab panels): the current one is marked aria-current (A11Y-5).
         var tabs = el('nav', 'rr-tabs');
         tabs.setAttribute('aria-label', t('forYou.title'));
@@ -1994,6 +1998,360 @@
         });
     }
 
+    /* ---------- taste quiz ---------- */
+
+    /*
+     * A full-screen dialog over the home screen: one title at a time, four levels or "Haven't seen it". Every answer is
+     * saved at once by the server, which also decides the titles and when the run ends, so a reload resumes where it
+     * was. Any failure closes the dialog and is logged: the quiz never leaves the page unusable.
+     */
+    var quiz = { checked: false, open: false, node: null, cards: [], info: null, busy: false, lastFocus: null, pushed: false };
+
+    function maybeOpenQuiz() {
+        if (!BOOT.quiz || quiz.checked || quiz.open || !isHomeRoute()) {
+            return;
+        }
+
+        // Once per page load: the server says whether it is due.
+        quiz.checked = true;
+        request('GET', 'Quiz/State').then(function (info) {
+            if (info && info.prompt) {
+                loadQuiz('GET', 'Quiz/Next?count=6');
+            }
+        }, function (err) {
+            log('quiz state not available:', err && err.message);
+        });
+    }
+
+    function retakeQuiz() {
+        if (!quiz.open) {
+            loadQuiz('POST', 'Quiz/Restart');
+        }
+    }
+
+    function loadQuiz(method, path) {
+        request(method, path).then(function (info) {
+            var hasCards = !!(info && info.cards && info.cards.length);
+            // Nothing to ask (empty library, everything rated): stay out of the way.
+            if (!info || !info.enabled || quiz.open || (!hasCards && !info.shown)) {
+                return;
+            }
+
+            openQuiz(info);
+        }, quizFailed);
+    }
+
+    function quizFailed(err) {
+        log('quiz closed after an error:', err && err.message);
+        closeQuiz();
+    }
+
+    function quizButton(className, label, onClick) {
+        var button = el('button', className, label);
+        button.type = 'button';
+        button.addEventListener('click', function (e) {
+            e.preventDefault();
+            try {
+                onClick();
+            } catch (err) {
+                quizFailed(err);
+            }
+        });
+        return button;
+    }
+
+    function openQuiz(info) {
+        quiz.info = info;
+        quiz.cards = (info.cards || []).slice();
+        quiz.busy = false;
+        quiz.lastFocus = document.activeElement;
+        var overlay = el('div', 'rr-quiz');
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.setAttribute('aria-labelledby', 'rr-quiz-title');
+        var panel = el('div', 'rr-quiz-panel');
+        var head = el('div', 'rr-quiz-head');
+        var title = el('h2', 'rr-quiz-title', t('quiz.title'));
+        title.id = 'rr-quiz-title';
+        head.appendChild(title);
+        var progress = el('span', 'rr-quiz-progress');
+        progress.setAttribute('aria-live', 'polite');
+        head.appendChild(progress);
+        panel.appendChild(head);
+        panel.appendChild(el('p', 'rr-quiz-intro', t('quiz.intro')));
+        panel.appendChild(el('div', 'rr-quiz-body'));
+        var foot = el('div', 'rr-quiz-foot');
+        foot.appendChild(quizButton('rr-quiz-undo', t('quiz.undo'), quizUndo));
+        foot.appendChild(quizButton('rr-quiz-later', t('quiz.later'), quizLater));
+        panel.appendChild(foot);
+        if (hoverCapable) {
+            panel.appendChild(el('p', 'rr-quiz-keys', t('quiz.keys')));
+        }
+
+        overlay.appendChild(panel);
+        document.body.appendChild(overlay);
+        quiz.node = overlay;
+        quiz.open = true;
+        document.addEventListener('keydown', quizKey, true);
+
+        // The back button of the Android app closes the quiz like "Maybe later"; desktop history is left alone.
+        if (!hoverCapable) {
+            try {
+                history.pushState({ rrQuiz: true }, '');
+                quiz.pushed = true;
+                window.addEventListener('popstate', quizBack);
+            } catch (e) {
+                quiz.pushed = false;
+            }
+        }
+
+        renderQuiz();
+    }
+
+    function closeQuiz() {
+        if (!quiz.open) {
+            return;
+        }
+
+        quiz.open = false;
+        document.removeEventListener('keydown', quizKey, true);
+        if (window.removeEventListener) {
+            window.removeEventListener('popstate', quizBack);
+        }
+
+        if (quiz.node && quiz.node.parentNode) {
+            quiz.node.parentNode.removeChild(quiz.node);
+        }
+
+        quiz.node = null;
+        if (quiz.pushed) {
+            quiz.pushed = false;
+            try {
+                history.back();
+            } catch (e) {
+                // Nothing to undo.
+            }
+        }
+
+        if (quiz.lastFocus && quiz.lastFocus.focus && document.body.contains(quiz.lastFocus)) {
+            quiz.lastFocus.focus();
+        }
+    }
+
+    function quizBack() {
+        if (quiz.open) {
+            // The history entry is already gone.
+            quiz.pushed = false;
+            quizLater();
+        }
+    }
+
+    function renderQuiz() {
+        var node = quiz.node;
+        if (!node) {
+            return;
+        }
+
+        var info = quiz.info;
+        var body = node.querySelector('.rr-quiz-body');
+        var ended = info.ended || !quiz.cards.length;
+        body.innerHTML = '';
+        node.querySelector('.rr-quiz-progress').textContent = t('quiz.progress', [info.rated, info.target]);
+        node.querySelector('.rr-quiz-undo').disabled = !info.canUndo;
+        node.querySelector('.rr-quiz-later').hidden = ended;
+        node.querySelector('.rr-quiz-intro').hidden = ended || info.shown > 0;
+        var focus;
+        if (ended) {
+            body.appendChild(el('h3', 'rr-quiz-name', t('quiz.endTitle')));
+            body.appendChild(el('p', 'rr-quiz-end', info.rated ? t('quiz.endText', info.rated) : t('quiz.endEmpty')));
+            var actions = el('div', 'rr-quiz-actions');
+            focus = quizButton('rr-quiz-done', t('quiz.done'), quizDone);
+            actions.appendChild(focus);
+            if (info.ended && info.canExtend) {
+                actions.appendChild(quizButton('rr-quiz-more', t('quiz.more'), quizMore));
+            }
+
+            body.appendChild(actions);
+        } else {
+            var card = quiz.cards[0];
+            var view = el('div', 'rr-quiz-card');
+            var poster = el('img', 'rr-quiz-poster');
+            poster.alt = '';
+            poster.src = apiClient().getScaledImageUrl(card.itemId, { type: 'Primary', maxWidth: 400 });
+            view.appendChild(poster);
+            var text = el('div', 'rr-quiz-text');
+            text.appendChild(el('h3', 'rr-quiz-name', card.name));
+            var meta = [card.year, t(card.type === 'Series' ? 'quiz.series' : 'quiz.movie')].concat(card.genres || []).filter(function (x) { return x; });
+            text.appendChild(el('p', 'rr-quiz-meta', meta.join(' · ')));
+            text.appendChild(el('p', 'rr-quiz-overview', card.overview || ''));
+            view.appendChild(text);
+            body.appendChild(view);
+            var answers = el('div', 'rr-quiz-answers');
+            LEVELS.forEach(function (level) {
+                var button = quizButton('rr-quiz-answer rr-quiz-' + level.cls, '', function () { quizAnswer(String(level.value)); });
+                button.innerHTML = icon(level.icon) + '<span class="rr-quiz-label"></span>';
+                button.querySelector('.rr-quiz-label').textContent = levelName(level.value);
+                answers.appendChild(button);
+                focus = focus || button;
+            });
+            answers.appendChild(quizButton('rr-quiz-answer rr-quiz-unseen', t('quiz.unseen'), function () { quizAnswer('unseen'); }));
+            body.appendChild(answers);
+        }
+
+        if (focus && focus.focus) {
+            focus.focus();
+        }
+    }
+
+    function quizCall(method, path, body) {
+        quiz.busy = true;
+        return request(method, path, body).then(function (info) {
+            quiz.busy = false;
+            return info;
+        });
+    }
+
+    function quizAnswer(answer) {
+        var card = quiz.cards[0];
+        if (!quiz.open || quiz.busy || !card || quiz.info.ended) {
+            return;
+        }
+
+        quizCall('POST', 'Quiz/Answer', { itemId: card.itemId, answer: answer }).then(function (info) {
+            quiz.cards.shift();
+            quiz.info = info;
+            if (answer !== 'unseen') {
+                state.ratings[normId(card.itemId)] = Number(answer);
+            }
+
+            if (info.ended || quiz.cards.length) {
+                renderQuiz();
+                return null;
+            }
+
+            return quizCall('GET', 'Quiz/Next?count=6').then(quizShow);
+        }).then(null, quizFailed);
+    }
+
+    function quizShow(info) {
+        quiz.info = info;
+        quiz.cards = (info.cards || []).slice();
+        renderQuiz();
+    }
+
+    function quizUndo() {
+        if (!quiz.open || quiz.busy || !quiz.info.canUndo) {
+            return;
+        }
+
+        quizCall('POST', 'Quiz/Undo').then(function (info) {
+            // Its badge and button are read again from the server.
+            state.ratings = {};
+            quizShow(info);
+        }).then(null, quizFailed);
+    }
+
+    function quizMore() {
+        if (!quiz.open || quiz.busy) {
+            return;
+        }
+
+        quizCall('POST', 'Quiz/Finish', { outcome: 'extend' }).then(function () {
+            return quizCall('GET', 'Quiz/Next?count=6');
+        }).then(quizShow).then(null, quizFailed);
+    }
+
+    function quizLater() {
+        if (!quiz.open) {
+            return;
+        }
+
+        request('POST', 'Quiz/Finish', { outcome: 'later' }).then(null, function (err) { log('quiz not postponed:', err && err.message); });
+        closeQuiz();
+        schedule();
+    }
+
+    function quizDone() {
+        if (!quiz.open) {
+            return;
+        }
+
+        request('POST', 'Quiz/Finish', { outcome: 'done' }).then(function () {
+            // The server recomputes at once: the home rows are asked again and show the new picks.
+            state.homeStale = true;
+            schedule();
+        }, function (err) { log('quiz not finished:', err && err.message); });
+        closeQuiz();
+        state.homeStale = true;
+        schedule();
+    }
+
+    function quizKey(e) {
+        if (!quiz.open || !quiz.node) {
+            return;
+        }
+
+        var key = e.key;
+        if (key === 'Tab') {
+            // Focus stays inside the dialog.
+            var all = Array.prototype.filter.call(quiz.node.querySelectorAll('button'), function (b) { return !b.disabled && !b.hidden; });
+            if (all.length) {
+                var index = all.indexOf(document.activeElement);
+                var next = e.shiftKey ? (index <= 0 ? all.length - 1 : index - 1) : (index === all.length - 1 ? 0 : index + 1);
+                e.preventDefault();
+                all[next].focus();
+            }
+
+            e.stopPropagation();
+            return;
+        }
+
+        if (e.ctrlKey || e.altKey || e.metaKey) {
+            return;
+        }
+
+        var handled = true;
+        try {
+            if (key === 'Escape') {
+                quizLater();
+            } else if (key === 'u' || key === 'U') {
+                quizUndo();
+            } else if (key >= '1' && key <= '4') {
+                quizAnswer(String(LEVELS[Number(key) - 1].value));
+            } else if (key === '5') {
+                quizAnswer('unseen');
+            } else {
+                handled = key !== 'Enter' && key !== ' ';
+            }
+        } catch (err) {
+            quizFailed(err);
+        }
+
+        // Nothing typed here reaches jellyfin-web's own shortcuts behind the dialog.
+        e.stopPropagation();
+        if (handled) {
+            e.preventDefault();
+        }
+    }
+
+    function addQuizMenuEntry() {
+        var menu = document.getElementById('app-user-menu');
+        var settings = menu && menu.querySelector('a[href="#/mypreferencesmenu"]');
+        if (!BOOT.quiz || !settings || menu.querySelector('.rr-usermenu-quiz')) {
+            return;
+        }
+
+        var item = settings.cloneNode(true);
+        item.classList.add('rr-usermenu-quiz');
+        item.setAttribute('href', '#/ratingsrecs');
+        setButtonContent(item, t('quiz.retake'));
+        item.addEventListener('click', function (e) {
+            e.preventDefault();
+            retakeQuiz();
+        });
+        settings.parentNode.insertBefore(item, settings.nextSibling);
+    }
+
     // One part failing on an unexpected page must not stop the others: each is tried on its own and logged once.
     var failedSteps = {};
 
@@ -2031,6 +2389,8 @@
             step('similar row', function () { renderSimilarRow(root); });
             step('item page', function () { scanDetail(adapter, root); });
             step('cards', function () { scanCards(adapter, root); });
+            step('quiz', maybeOpenQuiz);
+            step('quiz menu entry', addQuizMenuEntry);
         } catch (err) {
             log('unexpected error, page left unchanged:', err && err.message);
         }

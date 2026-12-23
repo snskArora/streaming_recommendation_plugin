@@ -82,6 +82,18 @@ public sealed class RatingsService
     /// <param name="entry">The stored rating on success.</param>
     /// <returns>The outcome.</returns>
     public RatingOutcome Set(User user, Guid itemId, int value, out RatingEntry? entry)
+        => Set(user, itemId, value, false, out entry);
+
+    /// <summary>
+    /// Sets or changes the rating of an item the user can access.
+    /// </summary>
+    /// <param name="user">The user.</param>
+    /// <param name="itemId">The item.</param>
+    /// <param name="value">The level.</param>
+    /// <param name="wholeSeries">Whether a series is rated as a whole whatever the user's series mode (taste quiz).</param>
+    /// <param name="entry">The stored rating on success.</param>
+    /// <returns>The outcome.</returns>
+    public RatingOutcome Set(User user, Guid itemId, int value, bool wholeSeries, out RatingEntry? entry)
     {
         ArgumentNullException.ThrowIfNull(user);
         entry = null;
@@ -96,7 +108,7 @@ public sealed class RatingsService
             return RatingOutcome.NotFound;
         }
 
-        var itemType = RateableItems.GetItemType(item, ModeOf(user.Id));
+        var itemType = wholeSeries ? RateableItems.GetItemType(item) : RateableItems.GetItemType(item, ModeOf(user.Id));
         if (itemType is null)
         {
             return RatingOutcome.NotRateable;

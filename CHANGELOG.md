@@ -11,6 +11,12 @@ Write it for Jellyfin users: what changes for them, in plain words. Put develope
 ## [Unreleased]
 
 ### Added
+- Taste quiz (off by default; Settings → Taste quiz). On their first visit to the home screen each user is shown titles
+  from the ticked libraries, one at a time, and rates the ones they know: Dislike, Okay okay, Like, Super like or
+  "Haven't seen it". It ends after 10 ratings or 30 titles ("Keep going" continues to 40), every answer is saved at
+  once, and the recommendations are recomputed as soon as it is done. "Maybe later" postpones it; one reminder follows
+  after 3 days. It can be retaken from the "For you" page and the user menu; a retake only asks unrated titles.
+  Titles come from your own library only: nothing is fetched from outside.
 - Settings → Libraries: tick the libraries the plugin works in. Recommendations, "More like this", "Watched, to rate"
   and the rating selector only use titles from those libraries; everywhere else the Favorites heart stays.
   **After installing or updating, tick your libraries: until one is ticked, nothing is recommended.**

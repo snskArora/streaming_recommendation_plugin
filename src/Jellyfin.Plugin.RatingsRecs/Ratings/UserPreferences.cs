@@ -13,4 +13,11 @@ public sealed record UserPreferences
     [JsonPropertyName("seriesMode")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SeriesMode { get; init; }
+
+    /// <summary>
+    /// Gets the taste quiz of the user, or <c>null</c> if it was never opened.
+    /// </summary>
+    [JsonPropertyName("quiz")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Jellyfin.Plugin.RatingsRecs.Quiz.QuizState? Quiz { get; init; }
 }

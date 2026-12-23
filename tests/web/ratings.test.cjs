@@ -19,7 +19,7 @@ const PREFS = { seriesMode: 'Series', canChooseSeriesMode: true, defaultSeriesMo
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Starts the script on a page. route(method, url) -> { status, body } answers the plugin API.
-function load(t, { hash, page, route, hover = true }) {
+function load(t, { hash, page, route, hover = true, boot = {} }) {
     assert.ok(SCRIPT.includes(EXPOSE), 'ratings.js no longer exposes window.__ratingsRecs as the tests expect');
     const { document, MutationObserver, fragment } = createDom();
     const requests = [];
@@ -50,7 +50,7 @@ function load(t, { hash, page, route, hover = true }) {
             getItem: () => Promise.resolve({ Type: 'Movie' }),
             getScaledImageUrl: (id) => 'http://server/Items/' + id + '/Images/Primary',
         },
-        RatingsRecsBootstrap: { version: '1.0.0.0', enabled: true, levelNames: {}, strings: STRINGS, homeRows: 'script', homeRowSize: 20, similarRow: true, similarRowSize: 12, menuEntry: true },
+        RatingsRecsBootstrap: Object.assign({ version: '1.0.0.0', enabled: true, levelNames: {}, strings: STRINGS, homeRows: 'script', homeRowSize: 20, similarRow: true, similarRowSize: 12, menuEntry: true }, boot),
     };
     sandbox.window = sandbox;
     t.after(() => { timers.forEach((id) => clearTimeout(id)); timers.clear(); });
@@ -296,4 +296,108 @@ test('home: if the native row cannot be built, the simple row is shown instead',
     env.document.createElement = (tag) => { if (tag === 'bdi') { throw new Error('boom'); } return create(tag); };
     await until(() => env.document.querySelector('.rr-home-rows .rr-row .rr-card'));
     assert.equal(env.document.querySelector('.rr-home-rows .rr-native-card'), null);
+});
+
+/* ---------- taste quiz ---------- */
+
+const QUIZ_CARDS = ['a', 'b'].map((x, i) => ({ itemId: (x + '0').repeat(16), name: 'Film ' + x, year: 2000 + i, type: i ? 'Series' : 'Movie', genres: ['Drama', 'Crime'], overview: 'About ' + x }));
+const quizInfo = (extra) => Object.assign({ enabled: true, status: 'open', run: 1, rated: 0, shown: 0, target: 10, maxCards: 30, canExtend: true, prompt: true, ended: false, canUndo: false, cards: [] }, extra);
+
+function quizEnv(t, handlers, options) {
+    const posted = [];
+    const route = (method, url) => {
+        if (/RatingsRecs\/(Recommendations|RateThese)/.test(url)) { return { status: 200, body: { Items: [] } }; }
+        const match = /RatingsRecs\/Quiz\/(\w+)/.exec(url);
+        if (!match) { return detailRoute(method, url); }
+        posted.push(match[1]);
+        const answer = (handlers[match[1]] || (() => ({ status: 404, body: null })))(posted);
+        return typeof answer.status === 'number' ? answer : { status: 200, body: answer };
+    };
+    const env = load(t, Object.assign({ hash: '#/home', page: HOME_PAGE, route, boot: { quiz: true } }, options));
+    return { env, posted, find: (sel) => env.document.querySelector(sel) };
+}
+
+test('quiz: opens on the home screen when it is due and shows one title with five answers', async (t) => {
+    const q = quizEnv(t, { State: () => quizInfo(), Next: () => quizInfo({ cards: QUIZ_CARDS }) });
+    await until(() => q.find('.rr-quiz .rr-quiz-card'));
+    assert.equal(q.find('.rr-quiz').getAttribute('role'), 'dialog');
+    assert.equal(q.find('.rr-quiz-name').textContent, 'Film a');
+    assert.equal(q.find('.rr-quiz-meta').textContent, '2000 · Movie · Drama · Crime');
+    assert.equal(q.env.document.querySelectorAll('.rr-quiz-answer').length, 5);
+    assert.equal(q.find('.rr-quiz-progress').textContent, 'Rated 0 of 10');
+    assert.ok(q.find('.rr-quiz-answers').contains(q.env.document.activeElement));
+    assert.deepEqual(q.posted, ['State', 'Next']);
+});
+
+test('quiz: stays closed when it is not due, switched off or away from home', async (t) => {
+    const notDue = quizEnv(t, { State: () => quizInfo({ prompt: false }) });
+    await until(() => notDue.posted.length === 1);
+    const off = quizEnv(t, { State: () => quizInfo() }, { boot: { quiz: false } });
+    const away = quizEnv(t, { State: () => quizInfo() }, { hash: '#/movies' });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(notDue.find('.rr-quiz'), null);
+    assert.deepEqual(notDue.posted, ['State']);
+    assert.deepEqual(off.posted, []);
+    assert.deepEqual(away.posted, []);
+});
+
+test('quiz: an answer is saved at once and the next title is shown; key 5 means not seen', async (t) => {
+    const q = quizEnv(t, {
+        State: () => quizInfo(),
+        Next: (posted) => (posted.filter((p) => p === 'Next').length === 1 ? quizInfo({ cards: QUIZ_CARDS }) : quizInfo({ rated: 1, shown: 2, canUndo: true, ended: true })),
+        Answer: (posted) => quizInfo({ rated: 1, shown: posted.filter((p) => p === 'Answer').length, canUndo: true }),
+    });
+    await until(() => q.find('.rr-quiz-good'));
+    q.find('.rr-quiz-good').dispatchEvent({ type: 'click' });
+    await until(() => q.find('.rr-quiz-name').textContent === 'Film b');
+    assert.equal(q.find('.rr-quiz-progress').textContent, 'Rated 1 of 10');
+    assert.equal(q.find('.rr-quiz-undo').disabled, false);
+    q.env.document.body.dispatchEvent({ type: 'keydown', key: '5' });
+    await until(() => q.find('.rr-quiz-done'));
+    assert.ok(q.find('.rr-quiz-more'));
+    assert.deepEqual(q.posted, ['State', 'Next', 'Answer', 'Answer', 'Next']);
+});
+
+test('quiz: Escape postpones it and Done finishes it; both close the dialog', async (t) => {
+    const later = quizEnv(t, { State: () => quizInfo(), Next: () => quizInfo({ cards: QUIZ_CARDS }), Finish: () => quizInfo({ status: 'skipped' }) });
+    await until(() => later.find('.rr-quiz-card'));
+    later.env.document.body.dispatchEvent({ type: 'keydown', key: 'Escape' });
+    await until(() => !later.find('.rr-quiz'));
+    assert.equal(later.posted[later.posted.length - 1], 'Finish');
+
+    const done = quizEnv(t, { State: () => quizInfo(), Next: () => quizInfo({ rated: 10, shown: 10, ended: true }), Finish: () => quizInfo({ status: 'done' }) });
+    await until(() => done.find('.rr-quiz-done'));
+    assert.equal(done.find('.rr-quiz-end').textContent, 'You rated 10 titles. Your recommendations are being prepared.');
+    done.find('.rr-quiz-done').dispatchEvent({ type: 'click' });
+    await until(() => !done.find('.rr-quiz'));
+    assert.ok(done.posted.includes('Finish'));
+});
+
+test('quiz: Undo asks the last title again', async (t) => {
+    const q = quizEnv(t, {
+        State: () => quizInfo(),
+        Next: () => quizInfo({ cards: QUIZ_CARDS }),
+        Answer: () => quizInfo({ rated: 1, shown: 1, canUndo: true }),
+        Undo: () => quizInfo({ cards: QUIZ_CARDS }),
+    });
+    await until(() => q.find('.rr-quiz-hate'));
+    q.find('.rr-quiz-hate').dispatchEvent({ type: 'click' });
+    await until(() => q.find('.rr-quiz-name').textContent === 'Film b');
+    q.env.document.body.dispatchEvent({ type: 'keydown', key: 'u' });
+    await until(() => q.find('.rr-quiz-name').textContent === 'Film a');
+    assert.equal(q.find('.rr-quiz-undo').disabled, true);
+});
+
+test('quiz: a failed answer closes the dialog instead of leaving the page blocked', async (t) => {
+    const q = quizEnv(t, { State: () => quizInfo(), Next: () => quizInfo({ cards: QUIZ_CARDS }), Answer: () => ({ status: 500, body: null }) });
+    await until(() => q.find('.rr-quiz-good'));
+    q.find('.rr-quiz-good').dispatchEvent({ type: 'click' });
+    await until(() => !q.find('.rr-quiz'));
+});
+
+test('quiz: nothing to ask on a fresh run means no dialog', async (t) => {
+    const q = quizEnv(t, { State: () => quizInfo(), Next: () => quizInfo({ ended: true }) });
+    await until(() => q.posted.length === 2);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.equal(q.find('.rr-quiz'), null);
 });

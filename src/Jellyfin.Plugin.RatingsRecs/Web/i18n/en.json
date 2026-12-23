@@ -46,5 +46,20 @@
   "sharedFeature": "same {0}: {1}",
   "startFrom": "Start from season {0}",
   "similar.title": "Similar, picked for you",
-  "forYou.rateEmpty": "You have no watched titles to rate. Watch something, then rate it from its page."
+  "forYou.rateEmpty": "You have no watched titles to rate. Watch something, then rate it from its page.",
+  "quiz.title": "What do you like?",
+  "quiz.intro": "Rate the titles you know. It takes about two minutes and makes your recommendations personal.",
+  "quiz.unseen": "Haven't seen it",
+  "quiz.progress": "Rated {0} of {1}",
+  "quiz.undo": "Undo",
+  "quiz.later": "Maybe later",
+  "quiz.done": "Done",
+  "quiz.more": "Keep going",
+  "quiz.endTitle": "Thanks!",
+  "quiz.endText": "You rated {0} titles. Your recommendations are being prepared.",
+  "quiz.endEmpty": "There is nothing more to ask right now.",
+  "quiz.movie": "Movie",
+  "quiz.series": "Series",
+  "quiz.retake": "Take the taste quiz",
+  "quiz.keys": "Keys: 1-4 rate, 5 haven't seen it, U undo, Esc later"
 }

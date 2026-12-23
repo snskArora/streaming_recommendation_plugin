@@ -46,5 +46,20 @@
   "sharedFeature": "stesso {0}: {1}",
   "startFrom": "Inizia dalla stagione {0}",
   "similar.title": "Simili, scelti per te",
-  "forYou.rateEmpty": "Non hai media visti da valutare. Guarda qualcosa e votalo dalla sua pagina."
+  "forYou.rateEmpty": "Non hai media visti da valutare. Guarda qualcosa e votalo dalla sua pagina.",
+  "quiz.title": "Cosa ti piace?",
+  "quiz.intro": "Vota i titoli che conosci. Bastano circa due minuti e i consigli diventano personali.",
+  "quiz.unseen": "Non l'ho visto",
+  "quiz.progress": "Votati {0} di {1}",
+  "quiz.undo": "Annulla",
+  "quiz.later": "Più tardi",
+  "quiz.done": "Fatto",
+  "quiz.more": "Continua",
+  "quiz.endTitle": "Grazie!",
+  "quiz.endText": "Hai votato {0} titoli. I tuoi consigli sono in preparazione.",
+  "quiz.endEmpty": "Per ora non c'è altro da chiedere.",
+  "quiz.movie": "Film",
+  "quiz.series": "Serie",
+  "quiz.retake": "Fai il quiz dei gusti",
+  "quiz.keys": "Tasti: 1-4 voto, 5 non l'ho visto, U annulla, Esc più tardi"
 }
