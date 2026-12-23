@@ -10,14 +10,14 @@
   "ignore_labels": ["build", "chore", "ci", "docs", "refactor", "revert", "style", "test"],
   "label_extractor": [
     {
-      "pattern": "^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\\([^)]*\\))?!?: [\\s\\S]*$",
+      "pattern": "^(?:\\[skip ci\\] )?(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\\([^)]*\\))?!?: [\\s\\S]*$",
       "on_property": "title",
       "target": "$1"
     }
   ],
   "transformers": [
     {
-      "pattern": "^- (?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(?:\\([^)]*\\))?!?: ",
+      "pattern": "^- (?:\\[skip ci\\] )?(?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(?:\\([^)]*\\))?!?: ",
       "target": "- "
     }
   ]
