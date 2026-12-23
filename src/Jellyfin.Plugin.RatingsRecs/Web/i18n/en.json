@@ -61,5 +61,6 @@
   "quiz.movie": "Movie",
   "quiz.series": "Series",
   "quiz.retake": "Take the taste quiz",
-  "quiz.keys": "Keys: 1-4 rate, 5 haven't seen it, U undo, Esc later"
+  "quiz.keys": "Keys: 1-4 rate, 5 haven't seen it, U undo, Esc later",
+  "quiz.working": "Personalising your recommendations…"
 }

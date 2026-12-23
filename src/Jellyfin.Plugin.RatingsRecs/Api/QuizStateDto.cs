@@ -48,6 +48,14 @@ public sealed record QuizStateDto
     [JsonPropertyName("ended")]
     public bool Ended { get; init; }
 
+    /// <summary>Gets a value indicating whether the user reached the target at least once.</summary>
+    [JsonPropertyName("completed")]
+    public bool Completed { get; init; }
+
+    /// <summary>Gets a value indicating whether the recommendations computed after the quiz are ready.</summary>
+    [JsonPropertyName("ready")]
+    public bool Ready { get; init; }
+
     /// <summary>Gets a value indicating whether there is an answer to undo.</summary>
     [JsonPropertyName("canUndo")]
     public bool CanUndo { get; init; }

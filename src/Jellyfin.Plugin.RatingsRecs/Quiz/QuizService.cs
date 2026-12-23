@@ -39,6 +39,7 @@ public sealed class QuizService
     private readonly Action<User, Guid> _unrate;
     private readonly Func<Guid, IReadOnlyList<Guid>> _finishedUnrated;
     private readonly Action<Guid> _recomputeNow;
+    private readonly Func<Guid, DateTime?> _computedAt;
     private readonly ConcurrentDictionary<Guid, object> _gates = new();
     private readonly object _playedLock = new();
     private DateTime _playedAt = DateTime.MinValue;
@@ -56,6 +57,7 @@ public sealed class QuizService
     /// <param name="unrate">Removes the rating of a title.</param>
     /// <param name="finishedUnrated">The titles a user finished without rating, newest first.</param>
     /// <param name="recomputeNow">Recomputes the recommendations of a user at once.</param>
+    /// <param name="computedAt">When the recommendations of a user were last computed.</param>
     public QuizService(
         ILibraryGateway library,
         IUserGateway users,
@@ -65,8 +67,10 @@ public sealed class QuizService
         Func<User, Guid, int, bool> rate,
         Action<User, Guid> unrate,
         Func<Guid, IReadOnlyList<Guid>> finishedUnrated,
-        Action<Guid> recomputeNow)
+        Action<Guid> recomputeNow,
+        Func<Guid, DateTime?> computedAt)
     {
+        _computedAt = computedAt;
         _library = library;
         _users = users;
         _store = store;
@@ -88,7 +92,7 @@ public sealed class QuizService
     public QuizStateDto State(User user)
     {
         ArgumentNullException.ThrowIfNull(user);
-        return Describe(Read(user.Id), []);
+        return Describe(user.Id, Read(user.Id), []);
     }
 
     /// <summary>
@@ -106,7 +110,7 @@ public sealed class QuizService
             var state = Read(user.Id);
             if (!Available(config))
             {
-                return Describe(state, []);
+                return Describe(user.Id, state, []);
             }
 
             var changed = false;
@@ -123,7 +127,7 @@ public sealed class QuizService
                     Write(user.Id, state);
                 }
 
-                return Describe(state, []);
+                return Describe(user.Id, state, []);
             }
 
             var take = Math.Clamp(count, 1, MaxBatch);
@@ -166,7 +170,7 @@ public sealed class QuizService
             }
 
             var cards = pending.Take(take).Select(id => Card(_library.GetItem(id) ?? pool[id].Item)).ToList();
-            var dto = Describe(state, cards);
+            var dto = Describe(user.Id, state, cards);
 
             // Nothing left to ask: the run is over even if the target was not reached.
             return cards.Count == 0 ? dto with { Ended = true } : dto;
@@ -216,8 +220,22 @@ public sealed class QuizService
                 Answers = state.Answers.Append(entry).ToList(),
                 Pending = state.Pending.Where(id => id != itemId).ToList(),
             };
+
+            // The target is reached: the quiz counts as taken from now on (no more prompts, whatever happens to the
+            // dialog) and the recommendations are recomputed at once.
+            var reached = !unseen && state.Answers.Count(a => a.IsRating) == Math.Max(1, _config.Current.QuizTargetRatings);
+            if (reached)
+            {
+                state = state with { Completed = true, FinishedUtc = Now };
+            }
+
             Write(user.Id, state);
-            return Describe(state, []);
+            if (reached)
+            {
+                _recomputeNow(user.Id);
+            }
+
+            return Describe(user.Id, state, []);
         }
     }
 
@@ -234,7 +252,7 @@ public sealed class QuizService
             var state = Read(user.Id);
             if (state.Answers.Count == 0 || !string.Equals(state.Status, QuizStatuses.Open, StringComparison.Ordinal))
             {
-                return Describe(state, []);
+                return Describe(user.Id, state, []);
             }
 
             var last = state.Answers[^1];
@@ -268,7 +286,7 @@ public sealed class QuizService
             switch (outcome)
             {
                 case "done":
-                    state = state with { Status = QuizStatuses.Done, Pending = [] };
+                    state = state with { Status = QuizStatuses.Done, Pending = [], Completed = true, FinishedUtc = Now };
                     Write(user.Id, state);
                     _recomputeNow(user.Id);
                     break;
@@ -285,7 +303,7 @@ public sealed class QuizService
                     return null;
             }
 
-            return Describe(state, []);
+            return Describe(user.Id, state, []);
         }
     }
 
@@ -302,10 +320,10 @@ public sealed class QuizService
             var state = Read(user.Id);
             if (!Available(_config.Current))
             {
-                return Describe(state, []);
+                return Describe(user.Id, state, []);
             }
 
-            Write(user.Id, new QuizState { Status = QuizStatuses.Open, Run = state.Run + 1, LastPromptUtc = Now });
+            Write(user.Id, new QuizState { Status = QuizStatuses.Open, Run = state.Run + 1, LastPromptUtc = Now, Completed = state.Completed });
             return Next(user, MaxBatch / 2);
         }
     }
@@ -341,7 +359,7 @@ public sealed class QuizService
         };
     }
 
-    private QuizStateDto Describe(QuizState state, IReadOnlyList<QuizCardDto> cards)
+    private QuizStateDto Describe(Guid userId, QuizState state, IReadOnlyList<QuizCardDto> cards)
     {
         var config = _config.Current;
         var available = Available(config);
@@ -362,7 +380,10 @@ public sealed class QuizService
             Target = Math.Max(1, config.QuizTargetRatings),
             MaxCards = Limit(state, config),
             CanExtend = !state.Extended && state.Answers.Count < Math.Max(config.QuizMaxCards, config.QuizMaxCardsExtended),
-            Prompt = available && due,
+            // Only the first quiz opens by itself; a retake left unfinished never does.
+            Prompt = available && due && !state.Completed && state.Run <= 1,
+            Completed = state.Completed,
+            Ready = state.FinishedUtc is DateTime finished && _computedAt(userId) is DateTime computed && computed >= finished,
             Ended = open && Ended(state, config),
             CanUndo = open && state.Answers.Count > 0,
             Cards = cards,

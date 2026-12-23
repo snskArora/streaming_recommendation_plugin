@@ -2021,6 +2021,7 @@
      * saved at once by the server, which also decides the titles and when the run ends, so a reload resumes where it
      * was. Any failure closes the dialog and is logged: the quiz never leaves the page unusable.
      */
+    var QUIZ_WAIT_MS = 20000;
     var quiz = { checked: false, open: false, node: null, cards: [], info: null, busy: false, lastFocus: null, pushed: false };
 
     function maybeOpenQuiz() {
@@ -2114,6 +2115,7 @@
         var foot = el('div', 'rr-quiz-foot');
         foot.appendChild(quizButton('rr-quiz-undo', t('quiz.undo'), quizUndo));
         foot.appendChild(quizButton('rr-quiz-later', t('quiz.later'), quizLater));
+        foot.appendChild(quizButton('rr-quiz-finish', t('quiz.done'), quizDone));
         panel.appendChild(foot);
         if (hoverCapable) {
             panel.appendChild(el('p', 'rr-quiz-keys', t('quiz.keys')));
@@ -2189,7 +2191,10 @@
         body.innerHTML = '';
         node.querySelector('.rr-quiz-progress').textContent = t('quiz.progress', [info.rated, info.target]);
         node.querySelector('.rr-quiz-undo').disabled = !info.canUndo;
-        node.querySelector('.rr-quiz-later').hidden = ended;
+        // Enough ratings: "Done" takes the place of "Maybe later" (the end screen has its own).
+        var enough = info.rated >= info.target;
+        node.querySelector('.rr-quiz-later').hidden = ended || enough;
+        node.querySelector('.rr-quiz-finish').hidden = ended || !enough;
         node.querySelector('.rr-quiz-intro').hidden = ended || info.shown > 0;
         var focus;
         if (ended) {
@@ -2307,20 +2312,75 @@
             return;
         }
 
-        request('POST', 'Quiz/Finish', { outcome: 'done' }).then(function () {
-            // The server recomputes at once, which takes a moment: the home rows are read again shortly after, and once
-            // more later in case the server was busy, so they show the picks made from the new ratings.
-            [2500, 8000].forEach(function (delay) {
-                setTimeout(function () {
-                    state.homeStale = true;
-                    schedule();
-                }, delay);
-            });
-        }, function (err) { log('quiz not finished:', err && err.message); });
-        closeQuiz();
-        // Badges and rating buttons of the titles just rated.
-        state.ratings = {};
-        schedule();
+        if (quiz.busy) {
+            return;
+        }
+
+        // The server recomputes the recommendations at once: a progress bar is shown meanwhile and the dialog closes
+        // by itself when they are ready (or after a while, if the server is busy).
+        quiz.busy = true;
+        showQuizProgress();
+        var started = Date.now();
+        var finish = function () {
+            var bar = quiz.node && quiz.node.querySelector('.rr-quiz-bar-fill');
+            if (bar) {
+                bar.style.width = '100%';
+            }
+
+            setTimeout(function () {
+                closeQuiz();
+                // Home rows, badges and rating buttons are read again with the new ratings.
+                state.ratings = {};
+                state.homeStale = true;
+                schedule();
+            }, 500);
+        };
+        var poll = function () {
+            if (!quiz.open) {
+                return;
+            }
+
+            request('GET', 'Quiz/State').then(function (info) {
+                if ((info && info.ready) || Date.now() - started > QUIZ_WAIT_MS) {
+                    finish();
+                } else {
+                    setTimeout(poll, 1000);
+                }
+            }, finish);
+        };
+        request('POST', 'Quiz/Finish', { outcome: 'done' }).then(function (info) {
+            if (info && info.ready) {
+                finish();
+            } else {
+                setTimeout(poll, 800);
+            }
+        }, function (err) {
+            log('quiz not finished:', err && err.message);
+            finish();
+        });
+    }
+
+    function showQuizProgress() {
+        var node = quiz.node;
+        var body = node.querySelector('.rr-quiz-body');
+        body.innerHTML = '';
+        ['.rr-quiz-foot', '.rr-quiz-intro', '.rr-quiz-keys'].forEach(function (selector) {
+            var part = node.querySelector(selector);
+            if (part) {
+                part.hidden = true;
+            }
+        });
+        var label = el('p', 'rr-quiz-working', t('quiz.working'));
+        label.id = 'rr-quiz-working';
+        body.appendChild(label);
+        var bar = el('div', 'rr-quiz-bar');
+        bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-labelledby', label.id);
+        var fill = el('div', 'rr-quiz-bar-fill');
+        bar.appendChild(fill);
+        body.appendChild(bar);
+        // Creeps toward the end while waiting; the real end sets it to 100%.
+        setTimeout(function () { fill.style.width = '90%'; }, 50);
     }
 
     function quizKey(e) {

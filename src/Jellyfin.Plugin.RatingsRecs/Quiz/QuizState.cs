@@ -30,6 +30,15 @@ public sealed record QuizState
     [JsonPropertyName("extended")]
     public bool Extended { get; init; }
 
+    /// <summary>Gets a value indicating whether the user ever reached the target or chose "Done": no more prompts.</summary>
+    [JsonPropertyName("completed")]
+    public bool Completed { get; init; }
+
+    /// <summary>Gets when the recommendations were last asked to be recomputed for the quiz.</summary>
+    [JsonPropertyName("finishedUtc")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? FinishedUtc { get; init; }
+
     /// <summary>Gets the answers of this run, oldest first.</summary>
     [JsonPropertyName("answers")]
     public IReadOnlyList<QuizAnswer> Answers { get; init; } = [];

@@ -365,11 +365,18 @@ test('quiz: Escape postpones it and Done finishes it; both close the dialog', as
     await until(() => !later.find('.rr-quiz'));
     assert.equal(later.posted[later.posted.length - 1], 'Finish');
 
-    const done = quizEnv(t, { State: () => quizInfo(), Next: () => quizInfo({ rated: 10, shown: 10, ended: true }), Finish: () => quizInfo({ status: 'done' }) });
+    const done = quizEnv(t, {
+        State: (posted) => quizInfo({ ready: posted.filter((p) => p === 'State').length > 2 }),
+        Next: () => quizInfo({ rated: 10, shown: 10, ended: true }),
+        Finish: () => quizInfo({ status: 'done' }),
+    });
     await until(() => done.find('.rr-quiz-done'));
     assert.equal(done.find('.rr-quiz-end').textContent, 'You rated 10 titles. Your recommendations are being prepared.');
     done.find('.rr-quiz-done').dispatchEvent({ type: 'click' });
-    await until(() => !done.find('.rr-quiz'));
+    await until(() => done.find('.rr-quiz [role="progressbar"]'));
+    assert.equal(done.find('.rr-quiz-working').textContent, 'Personalising your recommendations…');
+    await until(() => !done.find('.rr-quiz'), 6000);
+    assert.ok(done.posted.filter((p) => p === 'State').length >= 3);
     assert.ok(done.posted.includes('Finish'));
     const before = done.env.count(/RatingsRecs\/Recommendations/);
     await until(() => done.env.count(/RatingsRecs\/Recommendations/) > before, 4000);
@@ -402,4 +409,12 @@ test('quiz: nothing to ask on a fresh run means no dialog', async (t) => {
     await until(() => q.posted.length === 2);
     await new Promise((resolve) => setTimeout(resolve, 200));
     assert.equal(q.find('.rr-quiz'), null);
+});
+
+test('quiz: once enough titles are rated, Done replaces Maybe later while the quiz goes on', async (t) => {
+    const q = quizEnv(t, { State: () => quizInfo(), Next: () => quizInfo({ rated: 12, shown: 14, cards: QUIZ_CARDS, canUndo: true }) });
+    await until(() => q.find('.rr-quiz-card'));
+    assert.equal(q.find('.rr-quiz-later').hidden, true);
+    assert.equal(q.find('.rr-quiz-finish').hidden, false);
+    assert.equal(q.find('.rr-quiz-finish').textContent, 'Done');
 });

@@ -758,3 +758,32 @@
 .rr-foryou .rr-section-title {
     margin-top: 0;
 }
+
+/* After "Done": progress while the recommendations are recomputed. */
+.rr-quiz-working {
+    margin: 1em 0 0.8em;
+    text-align: center;
+}
+
+.rr-quiz-bar {
+    height: 0.5em;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--jf-palette-action-selected, rgba(127, 127, 127, 0.25));
+}
+
+.rr-quiz-bar-fill {
+    width: 0;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--jf-palette-primary-main, #00a4dc);
+    transition: width 6s cubic-bezier(0.1, 0.7, 0.3, 1);
+}
+
+.rr-quiz-bar-fill[style*="100%"] {
+    transition-duration: 0.4s;
+}
+
+.rr-quiz [hidden] {
+    display: none !important;
+}

@@ -61,5 +61,6 @@
   "quiz.movie": "Film",
   "quiz.series": "Serie",
   "quiz.retake": "Fai il quiz dei gusti",
-  "quiz.keys": "Tasti: 1-4 voto, 5 non l'ho visto, U annulla, Esc più tardi"
+  "quiz.keys": "Tasti: 1-4 voto, 5 non l'ho visto, U annulla, Esc più tardi",
+  "quiz.working": "Sto personalizzando i tuoi consigli…"
 }

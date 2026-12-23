@@ -27,6 +27,7 @@ public sealed class QuizServiceTests : IDisposable
     private readonly RatingStore _store;
     private readonly QuizService _quiz;
     private bool _listWithoutImages;
+    private DateTime? _computedAt;
 
     public QuizServiceTests()
     {
@@ -49,7 +50,8 @@ public sealed class QuizServiceTests : IDisposable
             },
             (user, id) => _store.Remove(user.Id, id),
             _ => [],
-            _recomputed.Add);
+            _recomputed.Add,
+            _ => _computedAt);
     }
 
     public void Dispose() => _dir.Dispose();
@@ -202,8 +204,51 @@ public sealed class QuizServiceTests : IDisposable
 
         Assert.Equal(QuizStatuses.Done, _quiz.Finish(_user, "done")!.Status);
 
-        Assert.Equal(new[] { _user.Id }, _recomputed);
+        Assert.Equal(new[] { _user.Id, _user.Id }, _recomputed);
         Assert.False(_quiz.State(_user).Prompt);
+    }
+
+    [Fact]
+    public void TenRatings_CountAsTaken_EvenWithoutDone_AndRecomputeAtOnce()
+    {
+        Rate(9);
+        Assert.Empty(_recomputed);
+        Assert.True(_quiz.State(_user).Prompt);
+
+        Rate(1);
+
+        Assert.Equal(new[] { _user.Id }, _recomputed);
+        var state = _quiz.State(_user);
+        Assert.True(state.Completed);
+        Assert.False(state.Prompt);
+        Assert.Equal(QuizStatuses.Open, state.Status);
+    }
+
+    [Fact]
+    public void ARetakeLeftUnfinished_NeverOpensByItself()
+    {
+        Rate(10);
+        _quiz.Finish(_user, "done");
+
+        _quiz.Restart(_user);
+        Rate(3);
+        _clock.Advance(TimeSpan.FromDays(10));
+
+        Assert.False(_quiz.State(_user).Prompt);
+        Assert.True(_quiz.State(_user).Completed);
+    }
+
+    [Fact]
+    public void Ready_OnceTheRecommendationsWereComputedAfterTheQuiz()
+    {
+        _computedAt = _clock.GetUtcNow().UtcDateTime;
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        Rate(10);
+        Assert.False(_quiz.Finish(_user, "done")!.Ready);
+
+        _computedAt = _clock.GetUtcNow().UtcDateTime;
+
+        Assert.True(_quiz.State(_user).Ready);
     }
 
     [Fact]

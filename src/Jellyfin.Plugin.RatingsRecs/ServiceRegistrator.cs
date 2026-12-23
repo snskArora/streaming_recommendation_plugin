@@ -76,7 +76,8 @@ public class ServiceRegistrator : IPluginServiceRegistrator
                 (user, itemId, value) => ratings.Set(user, itemId, value, true, out _) == RatingOutcome.Ok,
                 (user, itemId) => ratings.Remove(user, itemId),
                 userId => sp.GetRequiredService<RecommendationService>().Get(userId)?.RateThese ?? [],
-                userId => sp.GetRequiredService<RecomputeScheduler>().ScheduleUser(userId, TimeSpan.Zero));
+                userId => sp.GetRequiredService<RecomputeScheduler>().ScheduleUser(userId, TimeSpan.Zero),
+                userId => sp.GetRequiredService<RecommendationService>().Get(userId)?.ComputedUtc);
         });
 
         serviceCollection.AddSingleton<HookStatusRegistry>();
