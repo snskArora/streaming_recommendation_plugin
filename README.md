@@ -201,7 +201,7 @@ Open **Dashboard → Plugins → Rate & Recommend**.
 
 - **Libraries:** the libraries the plugin works in. Titles from other libraries are never rated, recommended or listed,
   and keep the Favorites heart. With nothing ticked, nothing is recommended.
-- **Taste quiz:** switch it on, how long it is, the reminder delay and how titles are chosen. Off by default.
+- **Taste quiz:** switch it on, how long it is, the reminder delay and how titles are chosen. On by default; it starts once libraries are ticked.
 - **Ratings:** names and values of the 4 levels, the Favorites behavior, implicit signals and the TV series rating mode.
 - **Delivery:** home rows, row sizes, the home screen order, the "For you" menu entry, the Jellyfin 12 provider and the 10.11 suggestions.
 - **Engine:** how much each kind of feature counts, and the three settings below. Changes apply at the next

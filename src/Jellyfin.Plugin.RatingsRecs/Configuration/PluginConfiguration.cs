@@ -111,7 +111,7 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool ReorderHomeSections { get; set; } = true;
 
     /// <summary>Gets or sets a value indicating whether users are offered the taste quiz.</summary>
-    public bool QuizEnabled { get; set; }
+    public bool QuizEnabled { get; set; } = true;
 
     /// <summary>Gets or sets the number of ratings after which a quiz run ends.</summary>
     public int QuizTargetRatings { get; set; } = 10;

@@ -11,7 +11,7 @@ Write it for Jellyfin users: what changes for them, in plain words. Put develope
 ## [Unreleased]
 
 ### Added
-- Taste quiz (off by default; Settings → Taste quiz). On their first visit to the home screen each user is shown titles
+- Taste quiz (on by default, starts once libraries are ticked; Settings → Taste quiz). On their first visit to the home screen each user is shown titles
   from the ticked libraries, one at a time, and rates the ones they know: Dislike, Okay okay, Like, Super like or
   "Haven't seen it". It ends after 10 ratings or 30 titles ("Keep going" continues to 40), every answer is saved at
   once, and the recommendations are recomputed as soon as it is done. "Maybe later" postpones it; one reminder follows
