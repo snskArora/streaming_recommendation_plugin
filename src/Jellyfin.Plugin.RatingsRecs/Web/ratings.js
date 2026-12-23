@@ -1050,7 +1050,12 @@
         }
 
         var heartIcon = card.querySelector('.cardOverlayButton-br svg[data-testid="FavoriteIcon"]');
-        return heartIcon && heartIcon.closest ? heartIcon.closest('button') : null;
+        if (heartIcon && heartIcon.closest) {
+            return heartIcon.closest('button');
+        }
+
+        // Our own home cards keep a place for the rating button instead of a heart.
+        return card.querySelector('.rr-heart-slot');
     }
 
     // In the hover overlay of a card the heart's place is taken by one button that opens the four levels.
@@ -1264,6 +1269,131 @@
 
     /* ---------- rows: home ("Recommended for you", "Watched, to rate") and detail page ("Similar, picked for you") ---------- */
 
+    // Customized built-in elements of jellyfin-web (emby-scroller, emby-itemscontainer...) must be named at creation.
+    function createIs(tag, is, className) {
+        var node = document.createElement(tag, { is: is });
+        node.setAttribute('is', is);
+        if (className) {
+            node.className = className;
+        }
+
+        return node;
+    }
+
+    function overlayIcon(name) {
+        var span = el('span', 'material-icons cardOverlayButtonIcon cardOverlayButtonIcon-hover ' + name);
+        span.setAttribute('aria-hidden', 'true');
+        return span;
+    }
+
+    /*
+     * A card with jellyfin-web's own markup (12.4 cardBuilder, portrait shape), so that inside an emby-itemscontainer it
+     * behaves like the cards of the other home rows: hover overlay with play, played and menu, same size, same clicks.
+     * The heart is not drawn: its place is a slot that scanCards fills with the rating button.
+     */
+    function nativeCard(item, explanation, serverId, index) {
+        var id = normId(item.Id);
+        var isSeason = item.Type === 'Season' && item.SeriesName;
+        var name = isSeason ? item.SeriesName : item.Name;
+        var card = el('div', 'card overflowPortraitCard card-hoverable card-withuserdata rr-native-card');
+        card.setAttribute('data-index', String(index));
+        card.setAttribute('data-isfolder', String(!!item.IsFolder));
+        card.setAttribute('data-serverid', item.ServerId || serverId || '');
+        card.setAttribute('data-id', item.Id);
+        card.setAttribute('data-type', item.Type || '');
+        if (item.MediaType) {
+            card.setAttribute('data-mediatype', item.MediaType);
+        }
+
+        var box = el('div', 'cardBox cardBox-bottompadded');
+        var scalable = el('div', 'cardScalable');
+        scalable.appendChild(el('div', 'cardPadder cardPadder-overflowPortrait'));
+        var image = el('a', 'cardImageContainer coveredImage cardContent itemAction');
+        image.href = '#/details?id=' + id + (serverId ? '&serverId=' + serverId : '');
+        image.setAttribute('data-action', 'link');
+        image.setAttribute('aria-label', name || '');
+        var tag = item.ImageTags && item.ImageTags.Primary;
+        if (tag) {
+            image.style.backgroundImage = 'url("' + apiClient().getScaledImageUrl(item.Id, { type: 'Primary', maxWidth: 400, tag: tag }) + '")';
+        } else {
+            image.appendChild(el('div', 'cardText cardDefaultText', name));
+        }
+
+        scalable.appendChild(image);
+        if (hoverCapable) {
+            var buttonClass = 'cardOverlayButton cardOverlayButton-hover itemAction paper-icon-button-light';
+            var overlay = el('div', 'cardOverlayContainer itemAction');
+            overlay.setAttribute('data-action', 'link');
+            var play = createIs('button', 'paper-icon-button-light', buttonClass + ' cardOverlayFab-primary');
+            play.setAttribute('data-action', 'resume');
+            play.title = t('play');
+            play.appendChild(overlayIcon('play_arrow'));
+            overlay.appendChild(play);
+            var corner = el('div', 'cardOverlayButton-br flex');
+            var played = createIs('button', 'emby-playstatebutton', buttonClass);
+            played.type = 'button';
+            played.setAttribute('data-action', 'none');
+            played.setAttribute('data-id', item.Id);
+            played.setAttribute('data-serverid', item.ServerId || serverId || '');
+            played.setAttribute('data-itemtype', item.Type || '');
+            played.setAttribute('data-played', String(!!(item.UserData && item.UserData.Played)));
+            played.appendChild(overlayIcon('check'));
+            corner.appendChild(played);
+            var slot = el('span', 'rr-heart-slot ' + buttonClass);
+            slot.hidden = true;
+            corner.appendChild(slot);
+            var more = createIs('button', 'paper-icon-button-light', buttonClass);
+            more.setAttribute('data-action', 'menu');
+            more.title = t('more');
+            more.appendChild(overlayIcon('more_vert'));
+            corner.appendChild(more);
+            overlay.appendChild(corner);
+            scalable.appendChild(overlay);
+        }
+
+        box.appendChild(scalable);
+        var footer = el('div', 'cardFooter cardFooter-transparent');
+        var title = el('div', 'cardText cardTextCentered cardText-first');
+        title.appendChild(el('bdi', '', name));
+        footer.appendChild(title);
+        var second = isSeason ? item.Name + (item.ProductionYear ? ' · ' + item.ProductionYear : '') : (item.ProductionYear ? String(item.ProductionYear) : '');
+        footer.appendChild(el('div', 'cardText cardText-secondary cardTextCentered', second || '\u00a0'));
+        var why = explanationText(explanation);
+        if (why) {
+            footer.appendChild(el('div', 'cardText cardText-secondary cardTextCentered rr-card-why', why));
+        }
+
+        box.appendChild(footer);
+        card.appendChild(box);
+        return card;
+    }
+
+    // A home row built like jellyfin-web's own: its scroller (arrow buttons, same margins) around its item container.
+    function nativeRowSection(className, title, link, response, withExplanations) {
+        var section = rowSection(className, title, link, { Items: [] }, false);
+        var old = section.querySelector('.rr-row-wrap');
+        old.parentNode.removeChild(old);
+        section.classList.add('rr-native-section');
+        var scroller = createIs('div', 'emby-scroller', 'padded-top-focusscale padded-bottom-focusscale');
+        scroller.setAttribute('data-centerfocus', 'true');
+        var container = createIs('div', 'emby-itemscontainer', 'itemsContainer scrollSlider focuscontainer-x');
+        var serverId = apiClient().serverId ? apiClient().serverId() : '';
+        (response.Items || []).forEach(function (item, i) {
+            container.appendChild(nativeCard(item, withExplanations ? (response.Explanations || [])[i] : null, serverId, i));
+        });
+        scroller.appendChild(container);
+        section.appendChild(scroller);
+
+        // If jellyfin-web's elements did not take over (they mark themselves), fall back to a plain scrolling row of links.
+        setTimeout(function () {
+            if (!scroller.classList.contains('emby-scroller')) {
+                section.classList.add('rr-row-fallback');
+                log('native scroller not available: plain row used for', className);
+            }
+        }, 1500);
+        return section;
+    }
+
     function rowSection(className, title, link, response, withExplanations) {
         var section = el('div', 'verticalSection rr-row-section ' + className);
         var header = el('div', 'sectionTitleContainer sectionTitleContainer-cards padded-left');
@@ -1402,12 +1532,12 @@
             var block = el('div', 'rr-home-rows');
             block.setAttribute('data-rr-user', state.userId);
             if (results[0].Items && results[0].Items.length) {
-                block.appendChild(rowSection('rr-home-recommended', t('forYou.recommended'), SECTION_LINK.recommended, results[0], true));
+                block.appendChild(nativeRowSection('rr-home-recommended', t('forYou.recommended'), SECTION_LINK.recommended, results[0], true));
             }
 
             // Watched but not rated yet: no row when there is nothing to rate.
             if (results[1].Items && results[1].Items.length) {
-                block.appendChild(rowSection('rr-home-ratethese', t('rateThese'), SECTION_LINK.rate, results[1], false));
+                block.appendChild(nativeRowSection('rr-home-ratethese', t('rateThese'), SECTION_LINK.rate, results[1], false));
             }
 
             var old = container.querySelector('.rr-home-rows');

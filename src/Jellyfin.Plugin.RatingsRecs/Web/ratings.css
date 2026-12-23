@@ -465,22 +465,28 @@
     display: none !important;
 }
 
-/* Home rows: posters as large as jellyfin-web's own on wide screens, more air between rows, short explanations. */
-.rr-home-rows .rr-row {
-    gap: 1.2em;
-}
-
-.rr-home-rows .rr-row .rr-card {
-    flex-basis: clamp(9.5em, 10.5vw, 16em);
-}
-
-.rr-home-rows .rr-row-section {
-    margin-bottom: 2.2em;
-}
-
-.rr-home-rows .rr-card-why {
+/* Home rows use jellyfin-web's own cards and scroller: only the explanation line and the fallback are ours. */
+.rr-native-section .rr-card-why {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
+    white-space: normal;
+    font-size: 0.85em;
+    line-height: 1.3;
+}
+
+.rr-row-fallback .scrollSlider {
+    display: flex;
+    overflow-x: auto;
+    padding: 0 3.3% 0.6em;
+    scrollbar-width: thin;
+}
+
+.rr-row-fallback .card {
+    flex: 0 0 clamp(9.5em, 10.5vw, 16em);
+}
+
+.rr-row-fallback .cardOverlayContainer {
+    display: none;
 }

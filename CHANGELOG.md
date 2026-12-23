@@ -21,7 +21,8 @@ Write it for Jellyfin users: what changes for them, in plain words. Put develope
 - Ratings have colors: Dislike red, Okay okay yellow, Like blue, Super like pink (rating button, chosen level, poster badge).
 
 ### Fixed
-- Home rows no longer run from edge to edge: they scroll inside the same margins as Jellyfin's rows, with larger posters.
+- Home rows ("Recommended for you", "Watched, to rate") are now built like Jellyfin's own rows: same width and poster
+  size, arrow buttons to scroll, and the hover buttons (play, mark played, rate, menu) on every poster.
 - Jellyfin 12.4 posters drawn by the newer web components kept their heart; it is now replaced like on the others.
 - One part of the web script failing on a page no longer stops the others (home rows, item page, posters).
 

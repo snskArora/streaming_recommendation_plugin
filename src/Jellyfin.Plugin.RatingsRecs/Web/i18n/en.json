@@ -4,6 +4,8 @@
   "level.1": "Like",
   "level.3": "Super like",
   "rate": "Rate",
+  "play": "Play",
+  "more": "More",
   "notRated": "Not rated",
   "currentRating": "Your rating: {0}",
   "ratingGroup": "Rating",

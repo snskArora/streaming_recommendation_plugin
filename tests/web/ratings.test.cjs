@@ -272,3 +272,18 @@ test('home: Continue Watching, Next Up and My Media come first, the rest keeps i
     const order = () => Array.prototype.map.call(env.document.querySelector('.homeSectionsContainer').children, (c) => c.className.replace('verticalSection ', '')).join(' ');
     await until(() => order() === 'section1 section5 section0 section2 section3 section4 section6');
 });
+
+test('home: rows use native cards with a hover overlay and a rating button in the heart slot', async (t) => {
+    const sections = '<div class="verticalSection section0"></div>';
+    const items = { Items: [{ Id: ITEM, Name: 'Film', Type: 'Movie', MediaType: 'Video', ProductionYear: 1999, UserData: { Played: false } }], Explanations: [] };
+    const route = (m, u) => (/RatingsRecs\/Recommendations/.test(u) ? { status: 200, body: items } : /RatingsRecs\/RateThese/.test(u) ? { status: 200, body: { Items: [] } } : detailRoute(m, u));
+    const env = load(t, { hash: '#/home', page: '<div class="page homePage"><div class="homeSectionsContainer">' + sections + '</div></div>', route });
+    await until(() => env.document.querySelector('.rr-home-rows .card .rr-card-rating .rr-toggle'));
+    const card = env.document.querySelector('.rr-home-rows .card');
+    assert.equal(card.getAttribute('data-type'), 'Movie');
+    assert.equal(card.parentNode.getAttribute('is'), 'emby-itemscontainer');
+    assert.equal(card.parentNode.parentNode.getAttribute('is'), 'emby-scroller');
+    assert.ok(card.querySelector('.cardOverlayContainer [data-action="resume"]'));
+    assert.ok(card.querySelector('.cardOverlayButton-br [data-action="menu"]'));
+    assert.equal(card.querySelector('.cardOverlayButton-br').children[0].getAttribute('is'), 'emby-playstatebutton');
+});

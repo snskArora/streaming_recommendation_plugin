@@ -3,6 +3,8 @@
   "level.-1": "Guardabile",
   "level.1": "Bello",
   "level.3": "Fantastico",
+  "play": "Riproduci",
+  "more": "Altro",
   "rate": "Vota",
   "notRated": "Nessun voto",
   "currentRating": "Il tuo voto: {0}",
