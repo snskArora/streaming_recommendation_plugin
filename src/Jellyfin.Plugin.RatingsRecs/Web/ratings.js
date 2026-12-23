@@ -1269,10 +1269,13 @@
 
     /* ---------- rows: home ("Recommended for you", "Watched, to rate") and detail page ("Similar, picked for you") ---------- */
 
-    // Customized built-in elements of jellyfin-web (emby-scroller, emby-itemscontainer...) must be named at creation.
+    // jellyfin-web's own elements (emby-scroller, emby-itemscontainer...) are created the way it creates them: parsed
+    // from markup with the "is" attribute. Only fixed strings are parsed; item data is set afterwards as attributes.
     function createIs(tag, is, className) {
-        var node = document.createElement(tag, { is: is });
-        node.setAttribute('is', is);
+        var holder = document.createElement('div');
+        holder.innerHTML = '<' + tag + ' is="' + is + '"></' + tag + '>';
+        var node = holder.children[0];
+        holder.removeChild(node);
         if (className) {
             node.className = className;
         }
@@ -1392,6 +1395,16 @@
             }
         }, 1500);
         return section;
+    }
+
+    // The native row, or the plugin's simple row if building it fails: a home row never just disappears.
+    function homeRow(className, title, link, response, withExplanations) {
+        try {
+            return nativeRowSection(className, title, link, response, withExplanations);
+        } catch (err) {
+            log('native home row failed, simple row used:', err && err.message);
+            return rowSection(className, title, link, response, withExplanations);
+        }
     }
 
     function rowSection(className, title, link, response, withExplanations) {
@@ -1532,12 +1545,12 @@
             var block = el('div', 'rr-home-rows');
             block.setAttribute('data-rr-user', state.userId);
             if (results[0].Items && results[0].Items.length) {
-                block.appendChild(nativeRowSection('rr-home-recommended', t('forYou.recommended'), SECTION_LINK.recommended, results[0], true));
+                block.appendChild(homeRow('rr-home-recommended', t('forYou.recommended'), SECTION_LINK.recommended, results[0], true));
             }
 
             // Watched but not rated yet: no row when there is nothing to rate.
             if (results[1].Items && results[1].Items.length) {
-                block.appendChild(nativeRowSection('rr-home-ratethese', t('rateThese'), SECTION_LINK.rate, results[1], false));
+                block.appendChild(homeRow('rr-home-ratethese', t('rateThese'), SECTION_LINK.rate, results[1], false));
             }
 
             var old = container.querySelector('.rr-home-rows');

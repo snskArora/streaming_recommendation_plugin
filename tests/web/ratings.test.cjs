@@ -287,3 +287,13 @@ test('home: rows use native cards with a hover overlay and a rating button in th
     assert.ok(card.querySelector('.cardOverlayButton-br [data-action="menu"]'));
     assert.equal(card.querySelector('.cardOverlayButton-br').children[0].getAttribute('is'), 'emby-playstatebutton');
 });
+
+test('home: if the native row cannot be built, the simple row is shown instead', async (t) => {
+    const items = { Items: [{ Id: ITEM, Name: 'Film', Type: 'Movie' }], Explanations: [] };
+    const route = (m, u) => (/RatingsRecs\/Recommendations/.test(u) ? { status: 200, body: items } : /RatingsRecs\/RateThese/.test(u) ? { status: 200, body: { Items: [] } } : detailRoute(m, u));
+    const env = load(t, { hash: '#/home', page: '<div class="page homePage"><div class="homeSectionsContainer"><div class="verticalSection section0"></div></div></div>', route });
+    const create = env.document.createElement.bind(env.document);
+    env.document.createElement = (tag) => { if (tag === 'bdi') { throw new Error('boom'); } return create(tag); };
+    await until(() => env.document.querySelector('.rr-home-rows .rr-row .rr-card'));
+    assert.equal(env.document.querySelector('.rr-home-rows .rr-native-card'), null);
+});
