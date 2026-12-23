@@ -3,7 +3,8 @@
 # Output: artifacts/ratings-recommendations_<version>_jf10.11.zip and _jf12.zip,
 # each containing only Jellyfin.Plugin.RatingsRecs.dll and meta.json.
 #
-# Usage: ./build.sh [--version 1.2.3.0] [--only jf10.11|jf12]
+# Usage: ./build.sh [--version 1.2.3.0] [--only jf12] [--changelog-file notes.md]
+# The changelog of meta.json is the given file (the release workflow generates it), else build.yaml's.
 # Requires: dotnet (SDK 9 + 10), zip, md5sum/sha256sum (or md5/shasum on macOS).
 set -euo pipefail
 
@@ -13,11 +14,13 @@ PROJECT="$ROOT/src/Jellyfin.Plugin.RatingsRecs/Jellyfin.Plugin.RatingsRecs.cspro
 DLL="Jellyfin.Plugin.RatingsRecs.dll"
 VERSION=""
 ONLY=""
+CHANGELOG_FILE=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --version) VERSION="$2"; shift 2 ;;
     --only) ONLY="$2"; shift 2 ;;
+    --changelog-file) CHANGELOG_FILE="$2"; shift 2 ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -47,13 +50,10 @@ sha256_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut
 GUID="$(scalar guid)"; NAME="$(scalar name)"; OWNER="$(scalar owner)"; CATEGORY="$(scalar category)"
 OVERVIEW="$(scalar overview)"; DESCRIPTION="$(folded description)"
 
-SEMVER="$(echo "$VERSION" | cut -d. -f1-3)"
 CHANGELOG=""
-if [ -f "$ROOT/CHANGELOG.md" ]; then
-  CHANGELOG="$(awk -v v="$SEMVER" '
-    index($0, "## [" v "]") == 1 { grab=1; next }
-    grab && /^## \[/ { exit }
-    grab { print }' "$ROOT/CHANGELOG.md" | sed -e '/./,$!d' | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')"
+if [ -n "$CHANGELOG_FILE" ]; then
+  [ -f "$CHANGELOG_FILE" ] || { echo "Changelog file not found: $CHANGELOG_FILE" >&2; exit 1; }
+  CHANGELOG="$(sed -e 's/\r$//' "$CHANGELOG_FILE" | sed -e '/./,$!d')"
 fi
 [ -n "$CHANGELOG" ] || CHANGELOG="$(folded changelog)"
 

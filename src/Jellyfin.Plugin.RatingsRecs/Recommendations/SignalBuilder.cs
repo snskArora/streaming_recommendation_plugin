@@ -10,7 +10,7 @@ namespace Jellyfin.Plugin.RatingsRecs.Recommendations;
 /// <summary>
 /// Turns stored ratings and playback facts into engine signals (docs/DESIGN.md section 4, implicit signals):
 /// explicit rating = configured level value; Favourite from another client = implicit +3;
-/// watched without rating = +0.25; abandoned (progress below 20%, idle 30+ days) = -0.5.
+/// watched without rating = +0.2; abandoned (progress below 20%, idle 30+ days) = -0.5.
 /// An explicit rating always wins over an implicit signal.
 /// </summary>
 public static class SignalBuilder

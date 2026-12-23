@@ -38,7 +38,7 @@ public sealed class NativeMirrorAndSignalsTests : IDisposable
 
         Assert.False(config.AmazingSetsFavorite);
         Assert.Equal(0.5, config.ValueWatchable);
-        Assert.Equal(0.25, config.ImplicitWatchedValue);
+        Assert.Equal(0.2, config.ImplicitWatchedValue);
         Assert.Equal(-0.5, config.ImplicitAbandonedValue);
     }
 

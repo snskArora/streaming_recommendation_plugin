@@ -4,20 +4,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { addVersions, extractNotes, main, readBuilds, versionFromTag, zipName } from './release.mjs';
+import { addVersions, main, readBuilds, readNotes, setVersion, versionFromTag, zipName } from './release.mjs';
 
-const changelog = `# Changelog
-
-## [Unreleased]
-
-## [1.1.0] - 2027-01-10
-### Fixed
-- Something.
-
-## [1.0.0] - 2026-12-01
-### Added
-- First release.
-`;
+const notes = '### Fixed\n- Something.\n';
 
 const builds = [
     { id: 'jf10.11', targetAbi: '10.11.9.0' },
@@ -41,10 +30,16 @@ test('a tag vX.Y.Z gives plugin version X.Y.Z.0', () => {
     assert.throws(() => versionFromTag('v1.2'));
 });
 
-test('release notes are the section of the version', () => {
-    assert.equal(extractNotes(changelog, '1.1.0'), '### Fixed\n- Something.');
-    assert.equal(extractNotes(changelog, '1.0.0'), '### Added\n- First release.');
-    assert.throws(() => extractNotes(changelog, '2.0.0'), /no "## \[2.0.0\]" section/);
+test('release notes are the generated file, trimmed, and must not be empty', () => {
+    assert.equal(readNotes('\r\n### Fixed\r\n- Something.\r\n\r\n'), '### Fixed\n- Something.');
+    assert.throws(() => readNotes('  \n'), /empty/);
+    assert.throws(() => readNotes(undefined), /empty/);
+});
+
+test('the released version is written into build.yaml without touching anything else', () => {
+    const yaml = 'name: "X"\nversion: "1.0.3.0"\nbuilds:\n  - id: "jf12"\n    targetAbi: "12.0.0.0"\n';
+    assert.equal(setVersion(yaml, '1.1.0.0'), yaml.replace('1.0.3.0', '1.1.0.0'));
+    assert.throws(() => setVersion('name: "X"\n', '1.1.0.0'), /no version line/);
 });
 
 test('builds and target ABIs come from build.yaml', () => {
@@ -81,13 +76,13 @@ test('the same version cannot be added twice, and checksums are required', () =>
     assert.throws(() => addVersions(manifest(), { tag: 'v2.0.0', repo: 'o/r', timestamp: 't', changelog: 'c', builds, checksums: {} }), /MD5/);
 });
 
-// docs/REVIEW.md PIPE-2: the manifest entries come from the tag's build.yaml and CHANGELOG.md, not from main's.
-test('manifest uses the build.yaml and CHANGELOG.md it is given', async () => {
+// docs/REVIEW.md PIPE-2: the manifest entries come from the tag's build.yaml and release notes, not from main's.
+test('manifest uses the build.yaml and release notes it is given, and bump writes the version', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'rr-release-'));
     try {
         const tagBuilds = 'builds:\n  - id: "jf10.11"\n    framework: "net9.0"\n    targetAbi: "10.11.9.0"\n  - id: "jf12"\n    framework: "net10.0"\n    targetAbi: "12.0.0.0"\n';
         writeFileSync(join(dir, 'tag-build.yaml'), tagBuilds);
-        writeFileSync(join(dir, 'tag-CHANGELOG.md'), changelog);
+        writeFileSync(join(dir, 'release-notes.md'), notes);
         writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest()));
         for (const id of ['jf10.11', 'jf12']) {
             writeFileSync(join(dir, `${zipName('1.1.0.0', id)}.md5`), 'a'.repeat(32) + '  x.zip\n');
@@ -95,11 +90,15 @@ test('manifest uses the build.yaml and CHANGELOG.md it is given', async () => {
 
         await main(['manifest', '--tag', 'v1.1.0', '--repo', 'o/r', '--timestamp', 't',
             '--artifacts', dir, '--manifest', join(dir, 'manifest.json'),
-            '--build-yaml', join(dir, 'tag-build.yaml'), '--changelog', join(dir, 'tag-CHANGELOG.md')]);
+            '--build-yaml', join(dir, 'tag-build.yaml'), '--notes', join(dir, 'release-notes.md')]);
 
         const written = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
         assert.deepEqual(written[0].versions.map((v) => v.targetAbi), ['12.0.0.0', '10.11.9.0']);
-        assert.match(written[0].versions[0].changelog, /Something/);
+        assert.equal(written[0].versions[0].changelog, '### Fixed\n- Something.');
+
+        writeFileSync(join(dir, 'build.yaml'), 'version: "1.0.3.0"\n' + tagBuilds);
+        await main(['bump', '--tag', 'v1.1.0', '--build-yaml', join(dir, 'build.yaml')]);
+        assert.match(readFileSync(join(dir, 'build.yaml'), 'utf8'), /^version: "1\.1\.0\.0"\n/);
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }

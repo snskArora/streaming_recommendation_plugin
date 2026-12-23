@@ -54,7 +54,7 @@ public class SignalBuilderTests
     }
 
     [Fact]
-    public void WatchedWithoutRating_IsPlusQuarter_AbandonedIsMinusHalf()
+    public void WatchedWithoutRating_IsPlusAFifth_AbandonedIsMinusHalf()
     {
         var watched = Guid.NewGuid();
         var abandoned = Guid.NewGuid();
@@ -70,7 +70,7 @@ public class SignalBuilderTests
 
         var signals = SignalBuilder.Build([], facts, new PluginConfiguration(), Now);
 
-        Assert.Equal(0.25, signals.Single(s => s.ItemId == watched).Value);
+        Assert.Equal(0.2, signals.Single(s => s.ItemId == watched).Value);
         Assert.Equal(Now.AddDays(-3), signals.Single(s => s.ItemId == watched).TimestampUtc);
         Assert.Equal(-0.5, signals.Single(s => s.ItemId == abandoned).Value);
         Assert.DoesNotContain(signals, s => s.ItemId == recentlyStarted);

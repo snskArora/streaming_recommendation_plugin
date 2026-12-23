@@ -6,7 +6,9 @@ security problems are reported privately, see [SECURITY.md](SECURITY.md).
 
 ## Requirements
 
-- .NET SDK 9 and 10
+- .NET SDK 10 (the version in `global.json`)
+- Node.js 26 (tests of the web client and of the release script)
+- ImageMagick 7 (only to redraw the banner: `assets/render-logo.sh`)
 - Docker with Docker Compose (for the test servers)
 - PowerShell: Windows PowerShell 5.1 or PowerShell 7 (`pwsh` on Linux/macOS) for the test-server scripts
 - ffmpeg (to generate the sample library)
@@ -14,11 +16,11 @@ security problems are reported privately, see [SECURITY.md](SECURITY.md).
 ## Build and test
 
 ```bash
-dotnet build Jellyfin.Plugin.RatingsRecommendations.sln -c Release   # builds net9.0 (Jellyfin 10.11) and net10.0 (Jellyfin 12)
+dotnet build Jellyfin.Plugin.RatingsRecommendations.sln -c Release   # net10.0, Jellyfin 12
 dotnet test Jellyfin.Plugin.RatingsRecommendations.sln -c Release
 node --test tests/web/ratings.test.cjs                              # web client script (ratings.js) on a minimal DOM
 dotnet format Jellyfin.Plugin.RatingsRecommendations.sln --verify-no-changes
-./build.ps1   # or ./build.sh: zips in artifacts/
+./build.sh --only jf12   # zip in artifacts/, unpacked files in artifacts/staging/jf12/
 ```
 
 Analyzer warnings are errors. The engine (`src/RatingsRecs.Engine`) must not reference any Jellyfin package; a test checks it.
@@ -67,18 +69,36 @@ Status messages on the settings page come from the server log and stay in Englis
 
 ## Releases (maintainers)
 
-1. On `main`: rename `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD` (and start a new empty
-   `Unreleased`). Commit and push.
-2. Push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`. One tag at a time: wait for its Release workflow to finish
-   before pushing the next one (a queued run is cancelled by a newer one), and do not push to `main` meanwhile.
+One command, on an up-to-date, clean `main`:
 
-`.github/workflows/release.yml` then checks that the tag is on `main` and that the CHANGELOG section exists, runs the
-tests, builds both zips (version `X.Y.Z.0`, reproducible), publishes the GitHub Release with the zips and their
-`.sha256` files, adds the two new entries on top of `manifest.json` (Jellyfin 12 first) with a bot commit on `main`,
-and finally downloads the zips again to check their MD5 against the manifest. Never edit the `versions` of
-`manifest.json` by hand. Its `description` and `overview` are not touched by the workflow: keep them equal to `build.yaml`.
-The workflow pushes to `main` with a normal push: the "Protect main" ruleset only blocks force pushes and deleting the
-branch. Workflows get read-only permissions by default; each job asks for what it needs.
+```bash
+./scripts/release.sh X.Y.Z
+```
+
+It checks the branch, the working tree, that `main` equals `origin/main` and that the version is new and higher than the
+last one, lists the commits going into the release, asks for confirmation and pushes the tag `vX.Y.Z`. Nothing is edited
+by hand: no version bump, no changelog section.
+
+`.github/workflows/release.yml` then:
+
+1. checks that the tag is on `main` and runs the tests;
+2. writes the release notes from the commit titles since the previous release (the fork's first release starts at the
+   tag `fork-base`) with [release-changelog-builder-action](https://github.com/mikepenz/release-changelog-builder-action)
+   and `.github/changelog.json`: `feat` commits go under "Added", `fix` and `perf` under "Fixed", anything without a
+   type under "Other"; `build`, `chore`, `ci`, `docs`, `refactor`, `revert`, `style` and `test` commits are left out.
+   If the action gives nothing, the plain commit titles are used, so the notes never block a release;
+3. builds the zip (version `X.Y.Z.0`, reproducible) with those notes as the `changelog` of `meta.json`;
+4. publishes the GitHub Release with the zip and its `.sha256` file;
+5. adds the version on top of `manifest.json` and writes it into `build.yaml`, with one bot commit on `main`
+   (`git pull` afterwards);
+6. downloads the zip again and checks its MD5 against the manifest.
+
+Because the notes come from the commit titles, write them for users: `<type>(<modules>): what changes`.
+To see the notes before releasing, run the **Changelog preview** workflow from the Actions tab; it releases nothing.
+
+One tag at a time: wait for the Release workflow to finish before pushing the next one, and do not push to `main`
+meanwhile. Never edit the `versions` of `manifest.json` by hand. Its `description` and `overview` are not touched by the
+workflow: keep them equal to `build.yaml`. Workflows get read-only permissions by default; each job asks for what it needs.
 
 Releases are immutable: once published, a Release's files cannot be replaced, and its tag cannot be moved, deleted while
 the Release exists, or reused after deleting it. If the workflow fails after the Release was published (for example the
@@ -86,15 +106,16 @@ manifest push was rejected), keep the Release and use "Re-run failed jobs": the 
 manifest entries and checks the published zips against them. A Release with wrong contents is never fixed in place:
 publish the next patch version.
 
-After a release, check it like a new user would on two clean servers (ports 8821 and 8822, separate data folders):
+After a release, check it like a new user would on a clean server (port 8822, its own data folder):
 
 ```powershell
-.\docker\setup-server.ps1 -Server clean-10.11
-.\docker\install-deps.ps1 -Server clean-10.11 -Plugins 'File Transformation,Rate & Recommend'
-.\docker\test-api.ps1 -Server clean-10.11
+.\docker\setup-server.ps1 -Server clean-12
+.\docker\install-deps.ps1 -Server clean-12 -Plugins 'File Transformation,Rate & Recommend'
+.\docker\test-api.ps1 -Server clean-12
 ```
 
-(the same with `clean-12`). The plugin comes from the published manifest, never from the working tree.
+The plugin comes from the published manifest, never from the working tree. These PowerShell helpers come from the
+original project and have not been run since the fork dropped the Jellyfin 10.11 build: expect to adjust them.
 
 To check a published zip, compare its SHA-256 with the `.sha256` file of the Release (`Get-FileHash` or `sha256sum`).
 Zips rebuilt locally are reproducible only with the same tools as the workflow (`build.sh` on Ubuntu 24.04, the SDK of

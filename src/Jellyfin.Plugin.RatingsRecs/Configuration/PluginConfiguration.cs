@@ -73,7 +73,7 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>
     /// Gets or sets the implicit value of an item watched to the end without a rating.
     /// </summary>
-    public double ImplicitWatchedValue { get; set; } = 0.25;
+    public double ImplicitWatchedValue { get; set; } = 0.2;
 
     /// <summary>
     /// Gets or sets the implicit value of an abandoned item (progress below 20%, idle for 30+ days).

@@ -1661,7 +1661,7 @@
                 return;
             }
 
-            var section = rowSection('rr-similar-section', t('similar.title'), null, response, true);
+            var section = homeRow('rr-similar-section', t('similar.title'), null, response, true);
             section.setAttribute('data-rr-item', itemId);
 
             // Right below jellyfin-web's own "More like this", or at the end of the details.
@@ -1825,11 +1825,29 @@
             section.appendChild(el('h2', 'rr-section-title', title));
         }
 
-        var grid = el('div', 'rr-grid');
         var serverId = apiClient().serverId ? apiClient().serverId() : '';
-        (response.Items || []).forEach(function (item, i) {
-            grid.appendChild(itemCard(item, withExplanations ? (response.Explanations || [])[i] : null, serverId));
-        });
+        var grid;
+        try {
+            // jellyfin-web's own cards in its item container: hover controls and clicks as everywhere else.
+            grid = createIs('div', 'emby-itemscontainer', 'itemsContainer rr-grid rr-native-grid');
+            (response.Items || []).forEach(function (item, i) {
+                grid.appendChild(nativeCard(item, withExplanations ? (response.Explanations || [])[i] : null, serverId, i));
+            });
+            var native = grid;
+            setTimeout(function () {
+                // Not taken over by jellyfin-web (its container has this method): plain links without the overlay.
+                if (typeof native.refreshItems !== 'function') {
+                    native.classList.add('rr-row-fallback');
+                }
+            }, 1500);
+        } catch (err) {
+            log('native grid failed, simple cards used:', err && err.message);
+            grid = el('div', 'rr-grid');
+            (response.Items || []).forEach(function (item, i) {
+                grid.appendChild(itemCard(item, withExplanations ? (response.Explanations || [])[i] : null, serverId));
+            });
+        }
+
         section.appendChild(grid);
         container.appendChild(section);
     }
