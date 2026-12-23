@@ -2277,12 +2277,18 @@
         }
 
         request('POST', 'Quiz/Finish', { outcome: 'done' }).then(function () {
-            // The server recomputes at once: the home rows are asked again and show the new picks.
-            state.homeStale = true;
-            schedule();
+            // The server recomputes at once, which takes a moment: the home rows are read again shortly after, and once
+            // more later in case the server was busy, so they show the picks made from the new ratings.
+            [2500, 8000].forEach(function (delay) {
+                setTimeout(function () {
+                    state.homeStale = true;
+                    schedule();
+                }, delay);
+            });
         }, function (err) { log('quiz not finished:', err && err.message); });
         closeQuiz();
-        state.homeStale = true;
+        // Badges and rating buttons of the titles just rated.
+        state.ratings = {};
         schedule();
     }
 

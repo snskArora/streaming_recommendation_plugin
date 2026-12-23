@@ -371,6 +371,8 @@ test('quiz: Escape postpones it and Done finishes it; both close the dialog', as
     done.find('.rr-quiz-done').dispatchEvent({ type: 'click' });
     await until(() => !done.find('.rr-quiz'));
     assert.ok(done.posted.includes('Finish'));
+    const before = done.env.count(/RatingsRecs\/Recommendations/);
+    await until(() => done.env.count(/RatingsRecs\/Recommendations/) > before, 4000);
 });
 
 test('quiz: Undo asks the last title again', async (t) => {

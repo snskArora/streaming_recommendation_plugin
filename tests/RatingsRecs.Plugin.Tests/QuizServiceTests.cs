@@ -80,6 +80,27 @@ public sealed class QuizServiceTests : IDisposable
     }
 
     [Fact]
+    public void ExistingUserWithRatings_IsPromptedToo()
+    {
+        _store.SetExplicit(_user.Id, _items[0].Id, "Movie", 3);
+        _store.SetExplicit(_user.Id, _items[1].Id, "Movie", -3);
+
+        Assert.True(_quiz.State(_user).Prompt);
+        Assert.DoesNotContain(_quiz.Next(_user, 12).Cards, c => c.ItemId == _items[0].Id || c.ItemId == _items[1].Id);
+    }
+
+    [Fact]
+    public void AQuizLeftWithoutAnswerOrLater_OpensAgainOnTheNextVisit()
+    {
+        var cards = _quiz.Next(_user, 6).Cards;
+        _quiz.Answer(_user, cards[0].ItemId, "1");
+        _clock.Advance(TimeSpan.FromDays(40));
+
+        Assert.True(_quiz.State(_user).Prompt);
+        Assert.Equal(cards[1].ItemId, _quiz.Next(_user, 6).Cards[0].ItemId);
+    }
+
+    [Fact]
     public void QuizOff_OrNoLibraryChosen_NeverPrompts()
     {
         _config.Current.QuizEnabled = false;
