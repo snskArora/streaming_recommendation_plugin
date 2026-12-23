@@ -12,7 +12,7 @@ Get personal recommendations from what you liked **and** what you disliked.
 Everything runs on your own server.
 
 **Contents:**
-[Screenshots](#screenshots) ·
+[At a glance](#at-a-glance) ·
 [Quick start](#quick-start) ·
 [How it works](#how-it-works) ·
 [Requirements and compatibility](#requirements-and-compatibility) ·
@@ -30,17 +30,11 @@ Everything runs on your own server.
 [Credits](#credits) ·
 [License and disclaimer](#license-and-disclaimer)
 
-## Screenshots
+## At a glance
 
-All screenshots come from a test server with a fictional library (Jellyfin 12, Modern layout).
+![Rate & Recommend: double thumbs-down, neutral face, thumbs-up and double thumbs-up](assets/logo.png)
 
-![Rating a movie: the thumbs selector opens, the user picks Amazing and the button shows the new rating](assets/screenshots/rate-an-item.gif)
-
-![The thumbs selector on a movie page, with the levels Hate it, Watchable, Good and Amazing](assets/screenshots/rating-selector.png)
-
-![Home screen with the rows "Recommended for you", with a reason under each title, and "Watched, to rate"](assets/screenshots/home-rows.png)
-
-![Movies library: rated titles show a small badge with the rating, unrated titles show nothing](assets/screenshots/badges.png)
+The four icons are the four ratings: Dislike, Okay okay, Like and Super like.
 
 ## Quick start
 

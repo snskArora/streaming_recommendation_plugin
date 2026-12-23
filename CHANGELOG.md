@@ -1,14 +1,14 @@
 # Changelog
 
-All notable changes to this project are documented in this file.
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html) (plugin version `X.Y.Z.0`).
+From version 1.1.0 the release notes are written automatically from the commit history when a version is released:
+see [Releases](https://github.com/snskArora/streaming_recommendation_plugin/releases). The same text is the `changelog`
+of the plugin catalog. Nothing is added to this file by hand any more.
 
-The section of each version is used for the GitHub Release notes and the `changelog` field of `manifest.json`.
-Write it for Jellyfin users: what changes for them, in plain words. Put developer-only changes last, under
-"For developers".
+Below: a summary of what the fork changed for 1.1.0, then the history of the original project up to 1.0.3
+([Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format, plugin version `X.Y.Z.0`).
 
-## [Unreleased]
+## Fork summary for 1.1.0
+
 
 ### Added
 - Taste quiz (on by default, starts once libraries are ticked; Settings → Taste quiz). On their first visit to the home screen each user is shown titles
@@ -38,7 +38,7 @@ Write it for Jellyfin users: what changes for them, in plain words. Put develope
 - Okay okay counts as mildly positive (+0.5 instead of −1). Titles rated Okay okay are no longer left out of
   "More like this", and the rating no longer removes the heart. It has a neutral face icon instead of a thumbs-down.
 - Super like no longer adds the title to Favorites by default. You can turn this back on in the settings.
-- Watching a title to the end without rating it counts a little less (+0.25 instead of +0.5).
+- Watching a title to the end without rating it counts less (+0.2 instead of +0.5).
 - These are new defaults: a server that already saved the plugin settings keeps its values.
 
 ### For developers

@@ -1,5 +1,7 @@
 # Rate & Recommend per Jellyfin
 
+> **Nota.** Questa pagina descrive ancora la versione 1.0.3 del progetto originale. Le novità di questo fork (nuovi nomi dei voti, filtro delle librerie, quiz dei gusti, voto dalle locandine) sono descritte solo nel [README inglese](README.md).
+
 [![Ultima release](https://img.shields.io/github/v/release/snskArora/streaming_recommendation_plugin)](https://github.com/snskArora/streaming_recommendation_plugin/releases)
 [![CI](https://github.com/snskArora/streaming_recommendation_plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/snskArora/streaming_recommendation_plugin/actions/workflows/ci.yml)
 [![Jellyfin 10.11.9+ | 12.0+](https://img.shields.io/badge/Jellyfin-10.11.9%2B%20%7C%2012.0%2B-00a4dc)](#requisiti-e-compatibilità)
@@ -34,13 +36,6 @@ Tutto gira sul tuo server.
 
 Gli screenshot vengono da un server di prova con una libreria inventata (Jellyfin 12, layout Modern, interfaccia in inglese).
 
-![Voto di un film: si apre il selettore dei pollici, l'utente sceglie Amazing e il pulsante mostra il nuovo voto](assets/screenshots/rate-an-item.gif)
-
-![Il selettore dei pollici nella pagina di un film, con i livelli Hate it, Watchable, Good e Amazing](assets/screenshots/rating-selector.png)
-
-![Home con le righe "Recommended for you", con il motivo sotto ogni titolo, e "Watched, to rate"](assets/screenshots/home-rows.png)
-
-![Libreria Film: i titoli votati hanno un piccolo badge col voto, quelli non votati niente](assets/screenshots/badges.png)
 
 ## Avvio rapido
 
