@@ -41,7 +41,7 @@ tests/RatingsRecs.Plugin.Tests/    xUnit (store, API, quiz, library scope)
 tests/web/                         ratings.test.cjs + minidom.cjs (no dependencies)
 assets/                            logo.png, social-preview.png (render-logo.sh)
 .github/                           ci.yml, release.yml (tag vX.Y.Z), changelog-preview.yml, changelog.json
-scripts/                           release.mjs (+ tests), release.sh
+scripts/                           release.sh, release.mjs, plain-notes.sh; release.test.mjs covers them and changelog.json
 ```
 
 ## Conventions
@@ -50,20 +50,23 @@ scripts/                           release.mjs (+ tests), release.sh
 - Tests first for engine, rating store and quiz. Never call work done unless the build, all tests and the format check pass.
 - Commit titles are Conventional Commits in the form `<type>(<modules,comma,separated>): description`, written for users: **the release notes are generated from them** (`feat` → Added, `fix`/`perf` → Fixed, other types left out).
 - The user commits, pushes and tags. No push, tag or publish without the user's request.
-- No outgoing network calls, no direct DB writes (server APIs only), no heavy work inside HTTP requests.
-- Every endpoint authenticated; user from the token (admins may target others); respect library access and parental control. All library reads go through `ILibraryGateway`, which is the scoped gateway: only the libraries ticked in the settings exist for the plugin.
+- No outgoing network calls, no direct DB writes (server APIs only), no heavy work inside HTTP requests. Known exception, open for a decision: `QuizService.Next` lists the user's library in the request (once per batch of titles) and reads what every user played at most every 10 minutes.
+- Every data endpoint authenticated; user from the token (admins may target others); respect library access and parental control. Only `/RatingsRecs/Web/*` (script, stylesheet, settings texts) is public: it carries no user data. All library reads go through `ILibraryGateway`, which is the scoped gateway: only the libraries ticked in the settings exist for the plugin.
 - No new NuGet/JS dependency without asking. Hooks (web injection, Home Screen Sections, the 12 provider) must self-disable on failure, log it and show it on the settings page. In `ratings.js` every part runs in its own `step()`; nothing may throw into jellyfin-web.
-- `manifest.json` `versions` and the version in `build.yaml` are only written by the release pipeline. There is no hand-written changelog.
+- `manifest.json` `versions` and the version in `build.yaml` are only written by the release pipeline. There is no hand-written changelog. The name, overview and description of `build.yaml` and `manifest.json` are kept equal by hand (a test checks it).
 - `docs/NOTES.md` deviations, plus the git-ignored `decision.md` (user decisions) and `pad.md` (implementation decisions), are where reasoning is recorded, not code comments.
 
 ## Things that bite
 - The plugin lists the library without image data (`EnableImages = false`): read images from `GetItem(id)`, not from listed items.
 - jellyfin-web replaces `document.createElement(tag, is)` with a version that only accepts a string: create its custom elements from markup (`createIs` in `ratings.js`).
 - The home rows, the "Similar" row and the "For you" grid use jellyfin-web 12.4's own card and scroller markup, read from its bundle; Jellyfin 12.4 also draws some cards with React components whose heart button is only identifiable by its icon. Recheck all of this on every Jellyfin upgrade.
-- Signing in as another user does not reload the page: per-user client state must reset in `checkUser()`.
+- Signing in as another user does not reload the page: per-user client state must reset in `checkUser()`, and `request()` drops an answer that arrives after the account changed.
+- GitHub skips every push-triggered workflow, tag pushes included, when the head commit's message contains `[skip ci]` (or a sibling marker) anywhere, even quoted. `release.sh` refuses such a commit.
+- In release-changelog-builder-action v6.6 a transformer rewrites the commit title, not the rendered line: the patterns in `.github/changelog.json` have no leading `- `. `scripts/release.test.mjs` applies the file the way the action does; keep it in step when the action is upgraded.
 - Never use the `IsPlayed` query filter for series or seasons: compute "fully watched" from the episodes.
 - Web client checks must cover the **Modern and Legacy** layouts (Settings → Display) and the Android app (it wraps the web client; no hover there).
 
 ## Status
-- Fork work for 1.1.0 is complete on `main`: rating scale, library filter, rating from posters with colours, native home rows and home order, taste quiz. Not released yet; the live server runs a hand-copied dev build.
+- 1.1.0, the fork's first release, was published on 2026-12-23 (UTC): rating scale, library filter, rating from posters with colours, native home rows and home order, taste quiz. Its release notes still carry the `type(modules):` prefixes; the rule was fixed afterwards.
+- Not verified anywhere yet: the Legacy layout, the Android and iOS apps, a restricted (parental control) user, the Home Screen Sections path and the `docker/*.ps1` helpers.
 - Phase 2 (not started): rows "Because you liked X", "Top picks in [genre]", "New for you", and a "How was it?" prompt after finishing a title. Out of scope: Android TV, themes, any outside service.

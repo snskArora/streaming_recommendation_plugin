@@ -11,14 +11,14 @@ body:
     id: jellyfin-version
     attributes:
       label: Jellyfin version
-      description: Shown at the top left of the Dashboard (e.g. 10.11.11 or 12.4)
+      description: Shown at the top left of the Dashboard (e.g. 12.4). Jellyfin 12.0 or later is required.
     validations:
       required: true
   - type: input
     id: plugin-version
     attributes:
       label: Plugin version
-      description: Dashboard → Plugins → Rate & Recommend, or the top of its settings page (e.g. 1.0.2.0)
+      description: Dashboard → Plugins → Rate & Recommend, or the top of its settings page (e.g. 1.1.0.0)
     validations:
       required: true
   - type: dropdown
@@ -27,7 +27,7 @@ body:
       label: Web layout
       options:
         - Modern (default in Jellyfin 12)
-        - Legacy (Jellyfin 10.11, or 12 with Display mode "Desktop (Legacy)")
+        - Legacy (Display mode "Desktop (Legacy)")
         - Not a web client issue
     validations:
       required: true

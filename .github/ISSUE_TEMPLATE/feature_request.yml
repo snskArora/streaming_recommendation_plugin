@@ -19,11 +19,3 @@ body:
     id: alternatives
     attributes:
       label: Alternatives considered
-  - type: dropdown
-    id: versions
-    attributes:
-      label: Jellyfin version(s) concerned
-      multiple: true
-      options:
-        - "10.11"
-        - "12.x"

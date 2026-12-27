@@ -1,10 +1,10 @@
 # Rate & Recommend per Jellyfin
 
-> **Nota.** Questa pagina descrive ancora la versione 1.0.3 del progetto originale. Le novità di questo fork (nuovi nomi dei voti, filtro delle librerie, quiz dei gusti, voto dalle locandine) sono descritte solo nel [README inglese](README.md).
+> **Nota.** Questa pagina descrive ancora la versione 1.0.3 del [progetto originale](https://github.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations). Questo fork funziona solo con Jellyfin 12: ciò che qui riguarda Jellyfin 10.11 non vale più. Le novità del fork (nuovi nomi dei voti, filtro delle librerie, quiz dei gusti, voto dalle locandine) sono descritte solo nel [README inglese](README.md).
 
 [![Ultima release](https://img.shields.io/github/v/release/snskArora/streaming_recommendation_plugin)](https://github.com/snskArora/streaming_recommendation_plugin/releases)
 [![CI](https://github.com/snskArora/streaming_recommendation_plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/snskArora/streaming_recommendation_plugin/actions/workflows/ci.yml)
-[![Jellyfin 10.11.9+ | 12.0+](https://img.shields.io/badge/Jellyfin-10.11.9%2B%20%7C%2012.0%2B-00a4dc)](#requisiti-e-compatibilità)
+[![Jellyfin 12.0+](https://img.shields.io/badge/Jellyfin-12.0%2B-00a4dc)](#requisiti-e-compatibilità)
 [![Licenza: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 *[Read in English](README.md)*

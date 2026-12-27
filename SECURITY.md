@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release of each build (Jellyfin 10.11 and Jellyfin 12) receives security fixes.
+Only the latest release receives security fixes.
 
 ## Reporting a vulnerability
 

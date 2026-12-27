@@ -15,7 +15,7 @@ Below: a summary of what the fork changed for 1.1.0, then the history of the ori
   from the ticked libraries, one at a time, and rates the ones they know: Dislike, Okay okay, Like, Super like or
   "Haven't seen it". It ends after 10 ratings or 30 titles ("Keep going" continues to 40) and can be closed with
   "Done" any time after the 10th rating. Every answer is saved at once and a rated title is never asked again. When
-  you finish, a progress bar shows your recommendations being personalised and the quiz closes by itself. "Maybe later" postpones it; one reminder follows
+  you finish, a progress bar shows your recommendations being personalized and the quiz closes by itself. "Maybe later" postpones it; one reminder follows
   after 3 days. It can be retaken from the "For you" page and the user menu; a retake only asks unrated titles.
   Titles come from your own library only: nothing is fetched from outside.
 - Settings → Libraries: tick the libraries the plugin works in. Recommendations, "More like this", "Watched, to rate"
@@ -30,10 +30,13 @@ Below: a summary of what the fork changed for 1.1.0, then the history of the ori
 ### Fixed
 - Home rows ("Recommended for you", "Watched, to rate") are now built like Jellyfin's own rows: same width and poster
   size, arrow buttons to scroll, and the hover buttons (play, mark played, rate, menu) on every poster.
+  The "Similar, picked for you" row and the "For you" page use the same posters.
 - Jellyfin 12.4 posters drawn by the newer web components kept their heart; it is now replaced like on the others.
 - One part of the web script failing on a page no longer stops the others (home rows, item page, posters).
 
 ### Changed
+- The plugin is now called Rate & Recommend. It is a separate plugin with its own id: do not install it next to the original Ratings & Recommendations.
+- One build only, for Jellyfin 12.0 or later. The Jellyfin 10.11 build of the original project is gone.
 - The four ratings are now called Dislike, Okay okay, Like and Super like (English). Italian names are unchanged.
 - Okay okay counts as mildly positive (+0.5 instead of −1). Titles rated Okay okay are no longer left out of
   "More like this", and the rating no longer removes the heart. It has a neutral face icon instead of a thumbs-down.

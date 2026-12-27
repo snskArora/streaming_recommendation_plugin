@@ -2,14 +2,16 @@
 
 [![Latest release](https://img.shields.io/github/v/release/snskArora/streaming_recommendation_plugin)](https://github.com/snskArora/streaming_recommendation_plugin/releases)
 [![CI](https://github.com/snskArora/streaming_recommendation_plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/snskArora/streaming_recommendation_plugin/actions/workflows/ci.yml)
-[![Jellyfin 10.11.9+ | 12.0+](https://img.shields.io/badge/Jellyfin-10.11.9%2B%20%7C%2012.0%2B-00a4dc)](#requirements-and-compatibility)
+[![Jellyfin 12.0+](https://img.shields.io/badge/Jellyfin-12.0%2B-00a4dc)](#requirements-and-compatibility)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 *[Leggi in italiano](README.it.md)*
 
-Rate movies and series with 4 thumbs instead of the Favorites heart.
-Get personal recommendations from what you liked **and** what you disliked.
+Rate movies and series with four levels instead of the Favorites heart.
+Take a short taste quiz, then get personal recommendations from what you liked **and** what you disliked.
 Everything runs on your own server.
+
+This is a fork of [Ratings & Recommendations](https://github.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations) by NotEnjoyingThis, for Jellyfin 12 only. What the fork changed is listed in the [changelog](CHANGELOG.md).
 
 **Contents:**
 [At a glance](#at-a-glance) ·
@@ -18,7 +20,7 @@ Everything runs on your own server.
 [Requirements and compatibility](#requirements-and-compatibility) ·
 [Installation](#installation) ·
 [Home rows and the "For you" page](#home-rows-and-the-for-you-page) ·
-[Similar items in Jellyfin 12 and 10.11](#similar-items-in-jellyfin-12-and-1011) ·
+[Personal "More like this"](#personal-more-like-this) ·
 [Configuration](#configuration) ·
 [Per-season ratings](#per-season-ratings) ·
 [Privacy](#privacy) ·
@@ -42,8 +44,8 @@ The four icons are the four ratings: Dislike, Okay okay, Like and Super like.
 2. Install **File Transformation** and **Rate & Recommend** from **Dashboard → Plugins → Available**.
 3. Restart Jellyfin.
 4. Open the plugin settings, tick your libraries under **Libraries** and save. Until one is ticked, nothing is recommended.
-5. Reload the web client with **Ctrl+F5**.
-6. Open a movie, pick a thumb, then check the home screen and the **For you** page.
+5. Reload the web client with **Ctrl+F5**. The taste quiz opens on the home screen: rate the titles you know.
+6. Check the home screen and the **For you** page. Rate more from a title's page or from its poster.
 
 ## How it works
 
@@ -54,6 +56,7 @@ The four icons are the four ratings: Dislike, Okay okay, Like and Super like.
 | Like | +1 | I liked it |
 | Super like | +3 | More like this, please |
 
+- **Taste quiz.** On your first visit to the home screen the plugin shows titles from your library, one at a time. Rate the ones you know, or answer "Haven't seen it". It ends after 10 ratings, and "Done" closes it once your recommendations are ready. "Maybe later" postpones it (one reminder follows after 3 days). You can take it again from the "For you" page or the user menu; a title you rated is never asked again.
 - **Rate on the item page or on a poster.** The selector replaces the heart on movie and series pages.
   On posters, hover and use the rating button that sits where the heart was; it opens the same four levels.
 - **Colors.** A given rating is shown in its color: Dislike red, Okay okay yellow, Like blue, Super like pink.
@@ -68,39 +71,29 @@ The four icons are the four ratings: Dislike, Okay okay, Like and Super like.
 - **Favorites.** A rating leaves your Favorites alone, except Dislike, which removes the heart.
   Super like can add the title to your Favorites if you turn that on in the settings.
   A heart set in a TV or mobile app counts as Super like (+3).
-- **When it updates.** Recommendations are recomputed after you finish a movie or an episode, and every 6 hours.
+- **When it updates.** Recommendations are recomputed 30 seconds after a rating, at once when you finish the quiz, after you finish a movie or an episode, and every 6 hours.
 
 The full design, with the formulas, is in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Requirements and compatibility
 
-- **Jellyfin 10.11.9 or later**, or **Jellyfin 12.0 or later**. Jellyfin 10.11.0–10.11.8 is not supported.
-- **File Transformation** plugin, for the thumbs in the web client (see [Installation](#installation)).
-
-| Jellyfin | Plugin build | Tested on |
-|---|---|---|
-| 10.11.9 – 10.11.x | `jf10.11` | 10.11.11 |
-| 12.0 and later | `jf12` | 12.4 |
-
-Jellyfin picks the right build from the repository by itself.
+- **Jellyfin 12.0 or later.** Tested on 12.4. The original project also has a build for Jellyfin 10.11; this fork does not.
+- **File Transformation** plugin, for everything the plugin adds to the web client (see [Installation](#installation)).
 
 ### What works where
 
-| Feature | Web client | TV and mobile apps |
-|---|---|---|
-| Thumbs selector and badges | Yes (needs File Transformation) | No: they keep the heart, which counts as +3 |
-| "Recommended for you" and "Watched, to rate" rows | Yes | No |
-| "For you" page | Yes | No |
-| "Similar, picked for you" row on item pages | Yes | No |
-| Jellyfin 12: personal "More like this" | Yes | Yes |
-| Jellyfin 10.11: personal suggestions (optional) | Yes | Yes |
+| Feature | Web client | Official Android and iOS apps | TV and other native apps |
+|---|---|---|---|
+| Rating selector and badges | Yes (needs File Transformation) | Not verified. They show the web client, so it should work; without hover, rate from the title's page | No: they keep the heart, which counts as Super like |
+| Taste quiz, home rows, "For you" page, "Similar, picked for you" | Yes | Not verified, as above | No |
+| Personal "More like this" | Yes | Yes | Yes |
 
 ## Installation
 
 | Plugin | Needed for | Repository |
 |---|---|---|
 | **Rate & Recommend** | Everything | This project |
-| **File Transformation** | Thumbs, badges, rows and the "For you" page in the web client | IAmParadox27 |
+| **File Transformation** | The rating selector, badges, the quiz, rows and the "For you" page in the web client | IAmParadox27 |
 | **Home Screen Sections** (optional) | Home rows managed by Home Screen Sections | IAmParadox27 |
 | **Plugin Pages** (optional) | The "Modular Home" settings page of Home Screen Sections | IAmParadox27 |
 
@@ -113,7 +106,7 @@ https://www.iamparadox.dev/jellyfin/plugins/manifest.json
 
 The second repository belongs to another author, IAmParadox27. It is not part of this project.
 
-The steps are the same on Jellyfin 10.11 and 12. Jellyfin installs the build that matches your server.
+Do not install this plugin next to the original Ratings & Recommendations: both use the same addresses and the same data folder.
 
 1. Open **Dashboard → Plugins** and select **Manage Repositories**.
 2. Select **+**, enter any name and the first URL above, then select **Add**. Repeat with the second URL.
@@ -127,7 +120,7 @@ Then open **Dashboard → Plugins → Rate & Recommend**.
 The top of the page shows whether File Transformation and the other plugins were found.
 Updates appear in **Dashboard → Plugins** like any other plugin.
 
-Without File Transformation the recommendations, the API and the Jellyfin 12 "More like this" still work.
+Without File Transformation the recommendations, the API and the personal "More like this" still work.
 The settings page then shows how to add the script by hand.
 
 ## Home rows and the "For you" page
@@ -135,7 +128,11 @@ The settings page then shows how to add the script by hand.
 The plugin adds two home rows: **Recommended for you** and **Watched, to rate**.
 Without Home Screen Sections, the plugin script adds them at the top of the home screen. Nothing to set up.
 
+After them come Continue Watching, Next Up and My Media, then your other rows. To keep your own order, turn this off under **Delivery**.
+
 ### With Home Screen Sections
+
+This path comes from the original project and has not been tried in this fork.
 
 Install **Home Screen Sections** and **Plugin Pages**. Then:
 
@@ -150,15 +147,13 @@ Install **Home Screen Sections** and **Plugin Pages**. Then:
 
 | Layout | Entry |
 |---|---|
-| Legacy (10.11, or 12 with Settings → Display → Display mode "Desktop (Legacy)") | Side menu, under Home |
-| Modern, wide window (12 default) | Top bar, and the user menu |
+| Legacy (Settings → Display → Display mode "Desktop (Legacy)") | Side menu, under Home |
+| Modern, wide window (the default) | Top bar, and the user menu |
 | Modern, narrow window or phone | Side menu (☰), under Home |
 
-The row titles open the page too.
+The row titles open the page too. **Take the taste quiz** is at the top of the page and, in the Modern layout, in the user menu.
 
-## Similar items in Jellyfin 12 and 10.11
-
-### Jellyfin 12: personal "More like this"
+## Personal "More like this"
 
 Jellyfin 12 can rank the "More like this" lists with each user's taste. These lists also appear in TV and mobile apps.
 
@@ -177,18 +172,6 @@ Jellyfin's "Because you watched…" movie rows are not changed.
 It has no effect, and it may look unticked even when the provider is active.
 This is how Jellyfin 12 treats every local provider, its own included. Use the ticks on the plugin page instead.
 
-### Jellyfin 10.11: personal suggestions (optional)
-
-Jellyfin 10.11 has no similar item providers.
-The plugin can instead reorder Jellyfin's own suggestions for every app, using your taste.
-It is off by default.
-
-- **Turn it on:** **Dashboard → Plugins → Rate & Recommend → Delivery → Jellyfin 10.11: suggestions**.
-- **If something fails,** it turns itself off and the settings page says so. Restart Jellyfin to turn it on again.
-
-The technical details are in [docs/NOTES.md](docs/NOTES.md) (deviation 38).
-On Jellyfin 12, use "More like this" above instead.
-
 ## Configuration
 
 Open **Dashboard → Plugins → Rate & Recommend**.
@@ -197,7 +180,7 @@ Open **Dashboard → Plugins → Rate & Recommend**.
   and keep the Favorites heart. With nothing ticked, nothing is recommended.
 - **Taste quiz:** switch it on, how long it is, the reminder delay and how titles are chosen. On by default; it starts once libraries are ticked.
 - **Ratings:** names and values of the 4 levels, the Favorites behavior, implicit signals and the TV series rating mode.
-- **Delivery:** home rows, row sizes, the home screen order, the "For you" menu entry, the Jellyfin 12 provider and the 10.11 suggestions.
+- **Delivery:** home rows, row sizes, the home screen order, the "For you" menu entry and the personal "More like this" provider.
 - **Engine:** how much each kind of feature counts, and the three settings below. Changes apply at the next
   recomputation.
 - **Tools:** import Favorites as Super like, export or import ratings as CSV, recompute now and preview a user's
@@ -220,6 +203,8 @@ TV series can be rated in 3 modes, under **Ratings → TV series rating mode**:
 Users can pick their own mode on the "For you" page, unless you turn that off.
 Changing mode never deletes ratings. Unused ratings count again if you switch back.
 
+The taste quiz always rates a series as a whole. In **Per season** mode such a rating is stored but not used, like any other whole-series rating, until the mode is switched.
+
 **Check your metadata first.** Per-season modes need credits on each episode: directors, writers and guest stars.
 Without them, they work almost like "Whole series".
 Refresh your TV metadata from TMDb or TVDb before you switch.
@@ -236,6 +221,8 @@ Recommendations then suggest the best matching season instead of season 1.
   `<Jellyfin data>/plugins/configurations/Jellyfin.Plugin.RatingsRecs/ratings/<userId>.json`
   (in Docker usually `/config/plugins/configurations/…`).
   They are also copied onto Jellyfin's own rating, like and Favorites fields.
+  The taste quiz keeps its progress in the same file.
+- The taste quiz prefers titles that more users of your server have played. It uses the count only: nobody sees who played what.
 - Each user sees only their own ratings and recommendations.
   Administrators can read, export, change and delete other users' ratings.
 - Deleting a user in Jellyfin deletes their rating files.
@@ -245,13 +232,15 @@ Recommendations then suggest the best matching season instead of season 1.
 
 **Back up:** use one of these.
 
-- Copy the `ratings/` folder above (all users).
-- Or open **Tools**, pick a user and select **Export CSV**. Repeat for each user.
+- Copy the `ratings/` folder above (all users). It holds everything: ratings, each user's series mode and quiz progress.
+- Or open **Tools**, pick a user and select **Export CSV**. Repeat for each user. The CSV holds the ratings only.
 
-**Restore or move to a new server, including 10.11 → 12:**
+**Restore or move to a new server:**
 
-1. Install the plugin on the new server (the right build is picked by itself).
+1. Install the plugin on the new server and tick its libraries.
 2. Open **Tools**, pick the user and select **Import CSV**. Repeat for each user.
+
+Titles are matched by their ids, then by IMDb, TMDb or TVDb id, then by name and year; only titles in the ticked libraries can be matched. After a CSV restore the taste quiz is offered again, and only asks about titles without a rating.
 
 The import writes Jellyfin's rating, like and Favorites fields too, with the same rules as rating on the item page.
 Jellyfin recommends removing third-party plugins before a major upgrade: export first.
@@ -262,7 +251,7 @@ Jellyfin recommends removing third-party plugins before a major upgrade: export 
 2. Restart Jellyfin.
 3. Reload the web client with **Ctrl+F5**.
 
-On Jellyfin 12, the provider name stays in the library settings. Jellyfin ignores it once the plugin is gone.
+The provider name stays in the library settings. Jellyfin ignores it once the plugin is gone.
 
 **What stays by design:** the copies of your ratings on Jellyfin's rating, like and Favorites fields,
 and the rating files.
@@ -272,9 +261,13 @@ and the rating files.
 
 ## Troubleshooting
 
-**The thumbs do not appear.**
+**The rating selector does not appear.**
 Check that File Transformation is installed and active, then reload with **Ctrl+F5**.
 The settings page shows the state of every integration.
+Titles outside the libraries ticked under **Libraries** keep the Favorites heart on purpose.
+
+**The taste quiz does not open.**
+It needs at least one ticked library. It then opens by itself on the home screen, on every visit, until the user finishes it or chooses "Maybe later". After "Maybe later" it comes back once, 3 days later. A user who finished it, or chose "Maybe later" twice, is not asked again: use **Take the taste quiz** on the "For you" page.
 
 **"Modular Home" or another Plugin Pages entry shows "Page not found".**
 Your browser kept an old copy of Jellyfin's web files. Clear the cache once Jellyfin has fully started:
@@ -286,9 +279,6 @@ Avoid opening the web client in the first seconds after Jellyfin starts. The cau
 [docs/NOTES.md](docs/NOTES.md#pagina-non-trovata-dopo-un-riavvio).
 
 **The settings page looks old or shows untranslated keys.** Reload the dashboard with **Ctrl+F5**.
-
-**The settings page says the build is for the other Jellyfin version.**
-A zip was installed by hand. Uninstall it and install the plugin from **Dashboard → Plugins → Available**.
 
 **Recommendations look generic.** Rate at least 5 titles. Check that your library metadata has genres and people.
 
@@ -313,13 +303,14 @@ It covers the build, the tests, the Docker test servers and the release process.
 
 ```bash
 dotnet test Jellyfin.Plugin.RatingsRecommendations.sln -c Release
-./build.ps1   # Windows; ./build.sh on Linux/macOS
+./build.sh
 ```
 
-The zips are written to `artifacts/`. Building needs the .NET SDK 9 and 10.
+The zip is written to `artifacts/`. Building needs the .NET SDK 10 (the version in `global.json`).
 
 ## Credits
 
+- [Ratings & Recommendations](https://github.com/NotEnjoyingThis/jellyfin-plugin-ratings-recommendations) by NotEnjoyingThis: the project this fork starts from (version 1.0.3), under the same GPL-3.0 license.
 - [File Transformation](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation),
   [Home Screen Sections](https://github.com/IAmParadox27/jellyfin-plugin-home-sections) and
   [Plugin Pages](https://github.com/IAmParadox27/jellyfin-plugin-pages) by IAmParadox27.
