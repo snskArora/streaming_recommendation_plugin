@@ -4,7 +4,7 @@
 # overview and description go into the zip (meta.json) and must equal the ones in manifest.json (a test checks it).
 name: "Rate & Recommend"
 guid: "ddcab9c0-59ec-4174-8b9b-c4e2558976a4"
-version: "1.1.0.0"
+version: "1.1.1.0"
 owner: "snskArora"
 category: "General"
 overview: "Taste quiz, 4-level ratings and personal recommendations."
