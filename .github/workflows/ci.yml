@@ -50,7 +50,7 @@ jobs:
       - name: Test
         run: dotnet test Jellyfin.Plugin.RatingsRecommendations.sln -c Release --no-build --logger "console;verbosity=normal"
 
-      - name: Package (both zips)
+      - name: Package
         run: bash ./build.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

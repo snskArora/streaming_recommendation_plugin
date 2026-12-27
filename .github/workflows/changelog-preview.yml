@@ -27,14 +27,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # As in release.yml: the highest vX.Y.Z tag in the history of the chosen ref, not counting a tag on the ref itself.
       - name: Find the previous release
         id: previous
         run: |
-          PREVIOUS="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1 || true)"
+          HERE="$(git tag --points-at HEAD --list 'v[0-9]*.[0-9]*.[0-9]*' | head -n 1)"
+          PREVIOUS="$(git tag --merged HEAD --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -vx "${HERE:-none}" | head -n 1 || true)"
           echo "tag=${PREVIOUS:-fork-base}" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Write the release notes
+        id: notes
         continue-on-error: true
         uses: mikepenz/release-changelog-builder-action@fd5e5bd95bc816fdb5da704f80acfdb18895aca6 # v6.6
         with:
@@ -46,18 +49,21 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
+      # The same rules as the "Check the release notes" step of release.yml.
       - name: Show them
         env:
           PREVIOUS: ${{ steps.previous.outputs.tag }}
+          NOTES_OUTCOME: ${{ steps.notes.outcome }}
+          NOTES_FAILED: ${{ steps.notes.outputs.failed }}
         run: |
           {
             echo "## Release notes since $PREVIOUS"
             echo
-            if grep -q '[^[:space:]]' release-notes.md 2>/dev/null; then
-              cat release-notes.md
-            else
-              echo "_The action gave nothing; the release would fall back to the plain commit titles:_"
+            if [ "$NOTES_OUTCOME" != "success" ] || [ "$NOTES_FAILED" = "true" ]; then
+              echo "_The changelog action failed; a release would use the plain commit titles:_"
               echo
-              git log --no-merges --pretty='- %s' "$PREVIOUS..HEAD"
+              bash ./scripts/plain-notes.sh "$PREVIOUS" HEAD > release-notes.md || true
             fi
+            grep -q '[^[:space:]]' release-notes.md 2>/dev/null || echo "- No user-facing changes." > release-notes.md
+            cat release-notes.md
           } | tee -a "$GITHUB_STEP_SUMMARY"

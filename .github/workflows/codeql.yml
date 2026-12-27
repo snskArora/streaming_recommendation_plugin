@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # build-mode none: no build needed, so the two .NET SDKs of the dual build do not matter here.
+        # build-mode none: no build needed, so the .NET SDK does not matter here.
         language: [csharp, javascript-typescript, actions]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

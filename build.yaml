@@ -1,16 +1,16 @@
 ---
-# Plugin metadata. Single source of truth for name, GUID and version.
+# Plugin metadata: name, GUID, texts and builds. The version is written by the release workflow.
 # The GUID must NEVER change: Jellyfin uses it to recognise updates.
-# The version is the same for both builds; only targetAbi/framework differ.
+# overview and description go into the zip (meta.json) and must equal the ones in manifest.json (a test checks it).
 name: "Rate & Recommend"
 guid: "ddcab9c0-59ec-4174-8b9b-c4e2558976a4"
 version: "1.1.0.0"
 owner: "snskArora"
 category: "General"
-overview: "Rate movies and series with 4 thumbs instead of a heart and get personal recommendations. Requires Jellyfin 12.0+."
+overview: "Taste quiz, 4-level ratings and personal recommendations."
 description: >
-  Rate movies and series with 4 thumbs instead of the Favorites heart. Get personal recommendations
-  from what you liked and disliked, computed on your server. Requires Jellyfin 12.0+.
+  Rate movies and series with 4 levels, take a taste quiz and get personal recommendations computed on your
+  server. Fork of Ratings & Recommendations. Requires Jellyfin 12.0+.
 imageUrl: "https://raw.githubusercontent.com/snskArora/streaming_recommendation_plugin/main/assets/logo.png"
 artifacts:
   - "Jellyfin.Plugin.RatingsRecs.dll"

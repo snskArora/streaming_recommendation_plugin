@@ -60,16 +60,18 @@ jobs:
           node --test tests/web/ratings.test.cjs
           dotnet test Jellyfin.Plugin.RatingsRecommendations.sln -c Release
 
-      # The previous release is the highest other vX.Y.Z tag; before the first release of the fork, the fork's base.
+      # The previous release is the highest other vX.Y.Z tag in the history of this one; before the first release of the
+      # fork, the fork's base.
       - name: Find the previous release
         id: previous
         run: |
-          PREVIOUS="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -vx "$GITHUB_REF_NAME" | head -n 1 || true)"
+          PREVIOUS="$(git tag --merged "$GITHUB_SHA" --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -vx "$GITHUB_REF_NAME" | head -n 1 || true)"
           echo "tag=${PREVIOUS:-fork-base}" >> "$GITHUB_OUTPUT"
 
       # Release notes from the commit titles (Conventional Commits): feat = Added, fix/perf = Fixed; chore, ci, docs
       # and test commits are left out.
       - name: Write the release notes
+        id: notes
         continue-on-error: true
         uses: mikepenz/release-changelog-builder-action@fd5e5bd95bc816fdb5da704f80acfdb18895aca6 # v6.6
         with:
@@ -81,15 +83,19 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-      # A release is never blocked by its notes: if the step above gave nothing, the plain commit titles are used.
+      # A release is never blocked by its notes. If the action failed, the commit titles are used as a plain list. If it
+      # ran and wrote nothing, every commit was housekeeping (it writes no file then): the notes say so.
       - name: Check the release notes
         env:
           PREVIOUS: ${{ steps.previous.outputs.tag }}
+          NOTES_OUTCOME: ${{ steps.notes.outcome }}
+          NOTES_FAILED: ${{ steps.notes.outputs.failed }}
         run: |
-          if ! grep -q '[^[:space:]]' release-notes.md 2>/dev/null; then
-            git log --no-merges --pretty='- %s' "$PREVIOUS..$GITHUB_REF_NAME" > release-notes.md
+          if [ "$NOTES_OUTCOME" != "success" ] || [ "$NOTES_FAILED" = "true" ]; then
+            echo "The changelog action failed: plain commit titles."
+            bash ./scripts/plain-notes.sh "$PREVIOUS" "$GITHUB_SHA" > release-notes.md || true
           fi
-          grep -q '[^[:space:]]' release-notes.md || echo "- No user-facing changes." > release-notes.md
+          grep -q '[^[:space:]]' release-notes.md 2>/dev/null || echo "- No user-facing changes." > release-notes.md
           cat release-notes.md
 
       - name: Package (reproducible)
@@ -128,7 +134,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE: ${{ runner.temp }}/release
         run: |
-          # Releases are immutable: a re-run after a later failure keeps the published one (same reproducible zips;
+          # A published Release is never replaced: a re-run after a later failure keeps it (same reproducible zips;
           # the last step checks them against the manifest) and only adds the manifest entries.
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "Release $GITHUB_REF_NAME already published: kept."

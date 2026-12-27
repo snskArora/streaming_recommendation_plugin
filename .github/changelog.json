@@ -2,6 +2,7 @@
   "template": "#{{CHANGELOG}}",
   "commit_template": "- #{{TITLE}}",
   "empty_template": "- No user-facing changes.",
+  "exclude_merge_branches": ["Merge pull request", "Merge branch", "Merge remote-tracking branch"],
   "categories": [
     { "title": "### Added", "labels": ["feat"] },
     { "title": "### Fixed", "labels": ["fix", "perf"] },
@@ -17,8 +18,8 @@
   ],
   "transformers": [
     {
-      "pattern": "^- (?:\\[skip ci\\] )?(?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(?:\\([^)]*\\))?!?: ",
-      "target": "- "
+      "pattern": "^(?:\\[skip ci\\] )?(?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(?:\\([^)]*\\))?!?: ",
+      "target": ""
     }
   ]
 }

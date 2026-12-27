@@ -18,7 +18,9 @@ fail() { echo "Not released: $1" >&2; exit 1; }
 [ -z "$(git status --porcelain)" ] || fail "commit or stash your changes first."
 git fetch --quiet --tags origin main
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || fail "main and origin/main differ: push or pull first."
-if git log -1 --pretty=%B | grep -qiE '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^skip-checks: *true'; then
+# Read first, then searched: in a pipe, grep -q may stop before git has finished writing, and pipefail would hide the match.
+MESSAGE="$(git log -1 --pretty=%B)"
+if grep -qiE '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^skip-checks: *true' <<< "$MESSAGE"; then
   fail "the last commit's message contains a skip marker such as [skip ci]: GitHub would not run the release. Add a commit without it."
 fi
 if git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then fail "tag $TAG already exists (a version is never reused)."; fi
@@ -31,6 +33,10 @@ fi
 
 echo "Release $TAG from $(git rev-parse --short HEAD) on main. Commits since ${PREVIOUS:-fork-base}:"
 git log --no-merges --pretty='  %s' "${PREVIOUS:-fork-base}..HEAD"
+echo
+echo "What the release notes will say (the workflow sorts these under Added and Fixed):"
+NOTES="$(bash ./scripts/plain-notes.sh "${PREVIOUS:-fork-base}" HEAD)"
+echo "${NOTES:-- No user-facing changes.}" | sed 's/^/  /'
 echo
 if [ "$YES" != "--yes" ]; then
   read -r -p "Push tag $TAG and start the release? [y/N] " answer

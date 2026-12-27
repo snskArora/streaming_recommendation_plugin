@@ -1,5 +1,5 @@
 <Project>
-  <!-- Version is single-sourced from build.yaml (same for both builds). -->
+  <!-- Version is single-sourced from build.yaml (written there by the release workflow). -->
   <PropertyGroup>
     <_BuildYamlText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)build.yaml'))</_BuildYamlText>
     <PluginVersion>$([System.Text.RegularExpressions.Regex]::Match($(_BuildYamlText), '(?m)(?&lt;=^version:\s*")[0-9.]+').Value)</PluginVersion>
@@ -18,7 +18,7 @@
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
     <Authors>snskArora; NotEnjoyingThis (upstream)</Authors>
-    <Product>For You</Product>
+    <Product>Rate &amp; Recommend</Product>
     <RepositoryUrl>https://github.com/snskArora/streaming_recommendation_plugin</RepositoryUrl>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
   </PropertyGroup>

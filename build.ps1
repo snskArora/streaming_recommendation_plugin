@@ -1,17 +1,18 @@
 <#
 .SYNOPSIS
-    Builds the two plugin zips (Jellyfin 10.11 and Jellyfin 12) with MD5 and SHA-256 files.
+    Builds the plugin zip (one per build of build.yaml: jf12, for Jellyfin 12) with MD5 and SHA-256 files.
 
 .DESCRIPTION
-    Works in Windows PowerShell 5.1 and PowerShell 7+.
-    Output: artifacts/ratings-recommendations_<version>_jf10.11.zip and _jf12.zip,
-    each containing only Jellyfin.Plugin.RatingsRecs.dll and meta.json.
+    Works in Windows PowerShell 5.1 and PowerShell 7+. From the original project: not run since the fork, and without
+    the --changelog-file option of build.sh (the changelog of meta.json is build.yaml's). Releases use build.sh.
+    Output: artifacts/ratings-recommendations_<version>_jf12.zip,
+    containing only Jellyfin.Plugin.RatingsRecs.dll and meta.json.
 
 .PARAMETER Version
     Plugin version (4 numbers). Defaults to the version in build.yaml.
 
 .PARAMETER Only
-    Build only one target: "jf10.11" or "jf12".
+    Build only one target: "jf12".
 
 .EXAMPLE
     .\build.ps1

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Builds the two plugin zips (Jellyfin 10.11 and Jellyfin 12) with MD5 and SHA-256 files.
-# Output: artifacts/ratings-recommendations_<version>_jf10.11.zip and _jf12.zip,
-# each containing only Jellyfin.Plugin.RatingsRecs.dll and meta.json.
+# Builds the plugin zip (one per build of build.yaml: jf12, for Jellyfin 12) with MD5 and SHA-256 files.
+# Output: artifacts/ratings-recommendations_<version>_jf12.zip, containing only Jellyfin.Plugin.RatingsRecs.dll and
+# meta.json; the unpacked files stay in artifacts/staging/jf12/.
 #
 # Usage: ./build.sh [--version 1.2.3.0] [--only jf12] [--changelog-file notes.md]
 # The changelog of meta.json is the given file (the release workflow generates it), else build.yaml's.
-# Requires: dotnet (SDK 9 + 10), zip, md5sum/sha256sum (or md5/shasum on macOS).
+# Requires: dotnet (the SDK of global.json), zip, md5sum/sha256sum (or md5/shasum on macOS).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
