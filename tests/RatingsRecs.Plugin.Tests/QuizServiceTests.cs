@@ -270,6 +270,25 @@ public sealed class QuizServiceTests : IDisposable
         Assert.Null(_quiz.Finish(_user, "whatever"));
     }
 
+    // A request sent before "Maybe later" and answered after it (a slow connection) must not bring the quiz back.
+    [Fact]
+    public void MaybeLater_IsNotUndoneByALateRequestForTitles()
+    {
+        _quiz.Next(_user, 6);
+        _quiz.Finish(_user, "later");
+
+        var late = _quiz.Next(_user, 6);
+
+        Assert.Equal(QuizStatuses.Skipped, late.Status);
+        Assert.Empty(late.Cards);
+        Assert.False(_quiz.State(_user).Prompt);
+
+        _clock.Advance(TimeSpan.FromDays(3.1));
+        var reminded = _quiz.Next(_user, 6);
+        Assert.Equal(QuizStatuses.Open, reminded.Status);
+        Assert.Equal(6, reminded.Cards.Count);
+    }
+
     [Fact]
     public void Retake_AsksOnlyUnratedTitles_AndKeepsTheOldRatings()
     {
@@ -311,6 +330,23 @@ public sealed class QuizServiceTests : IDisposable
         Assert.False(state.Ended);
     }
 
+    // Quiz bookkeeping is not a rating: opening, skipping a title and postponing leave the recommendations alone.
+    [Fact]
+    public void OnlyARatingAsksForNewRecommendations()
+    {
+        var changes = 0;
+        _store.RatingsChanged += (_, _) => changes++;
+
+        var cards = _quiz.Next(_user, 6).Cards;
+        Assert.NotNull(_quiz.Answer(_user, cards[0].ItemId, QuizStatuses.Unseen));
+        Assert.NotNull(_quiz.Finish(_user, "later"));
+        Assert.Equal(0, changes);
+
+        var first = _quiz.Restart(_user).Cards[0].ItemId;
+        Assert.NotNull(_quiz.Answer(_user, first, "3"));
+        Assert.Equal(1, changes);
+    }
+
     [Fact]
     public void TheQuizSurvivesAReloadOfTheStore()
     {
@@ -322,6 +358,85 @@ public sealed class QuizServiceTests : IDisposable
         Assert.Equal(QuizStatuses.Open, reloaded.Status);
         Assert.Single(reloaded.Answers);
         Assert.Equal(cards.Skip(1).Select(c => c.ItemId), reloaded.Pending);
+    }
+
+    // A long random walk through every call in any order, as several tabs and a slow connection would produce:
+    // the rules must hold after every step, whatever came before.
+    [Theory]
+    [InlineData(20261224)]
+    [InlineData(1)]
+    [InlineData(77)]
+    [InlineData(4242)]
+    public void AnyOrderOfCalls_KeepsTheRules(int seed)
+    {
+        var random = new Random(seed);
+        string[] answers = ["-3", "-1", "1", "3", "unseen", "unseen", "2", string.Empty, "nonsense"];
+        string[] outcomes = ["later", "done", "extend", "other"];
+        var everCompleted = false;
+
+        for (var step = 0; step < 2000; step++)
+        {
+            switch (random.Next(12))
+            {
+                case 0:
+                    _quiz.Restart(_user);
+                    break;
+                case 1:
+                    _quiz.Finish(_user, outcomes[random.Next(outcomes.Length)]);
+                    break;
+                case 2:
+                    _quiz.Undo(_user);
+                    break;
+                case 3:
+                    _clock.Advance(TimeSpan.FromDays(random.Next(5)));
+                    break;
+                case 4:
+                    // An answer for a title that may not have been handed out.
+                    _quiz.Answer(_user, _items[random.Next(_items.Count)].Id, answers[random.Next(answers.Length)]);
+                    break;
+                default:
+                    var ratedBefore = _store.GetAll(_user.Id).Select(r => r.ItemId).ToHashSet();
+                    var asked = random.Next(-1, 15);
+                    var cards = _quiz.Next(_user, asked).Cards;
+                    Assert.True(cards.Count <= Math.Clamp(asked, 1, QuizService.MaxBatch));
+                    Assert.DoesNotContain(cards, c => ratedBefore.Contains(c.ItemId));
+                    Assert.Equal(cards.Count, cards.Select(c => c.ItemId).Distinct().Count());
+                    if (cards.Count > 0)
+                    {
+                        _quiz.Answer(_user, cards[random.Next(cards.Count)].ItemId, answers[random.Next(answers.Length)]);
+                    }
+
+                    break;
+            }
+
+            var state = _quiz.State(_user);
+            var stored = _store.GetPreferences(_user.Id).Quiz ?? new QuizState();
+            var rated = _store.GetAll(_user.Id).Select(r => r.ItemId).ToHashSet();
+            everCompleted |= state.Completed;
+
+            Assert.Equal(everCompleted, state.Completed);
+            Assert.False(state.Completed && state.Prompt);
+            Assert.Equal(stored.Answers.Count(a => a.IsRating), state.Rated);
+            Assert.Equal(stored.Answers.Count, state.Shown);
+            Assert.True(state.Shown <= 40);
+            Assert.Equal(stored.Answers.Count, stored.Answers.Select(a => a.ItemId).Distinct().Count());
+            Assert.All(stored.Answers.Where(a => a.IsRating), a => Assert.Contains(a.ItemId, rated));
+            Assert.DoesNotContain(stored.Pending, id => stored.Answers.Any(a => a.ItemId == id));
+            Assert.DoesNotContain(stored.Pending, rated.Contains);
+
+            // Nearly everything is rated: start over with an empty slate, so that the walk keeps finding titles.
+            if (rated.Count > 50)
+            {
+                foreach (var id in rated)
+                {
+                    _store.Remove(_user.Id, id);
+                }
+
+                _quiz.Restart(_user);
+            }
+        }
+
+        Assert.True(everCompleted);
     }
 
     private void Rate(int count)

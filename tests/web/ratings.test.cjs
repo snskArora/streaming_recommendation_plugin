@@ -39,8 +39,11 @@ function load(t, { hash, page, route, hover = true, boot = {} }) {
         fetch: (url, init) => {
             const method = (init && init.method) || 'GET';
             requests.push({ method, url });
-            const r = (/RatingsRecs\/Preferences$/.test(url) ? { status: 200, body: PREFS } : route(method, url)) || { status: 404, body: null };
-            return Promise.resolve({ ok: r.status >= 200 && r.status < 300, status: r.status, json: () => Promise.resolve(r.body) });
+            // route may also give a promise: an answer that arrives later, after something else happened.
+            return Promise.resolve(/RatingsRecs\/Preferences$/.test(url) ? { status: 200, body: PREFS } : route(method, url)).then((answer) => {
+                const r = answer || { status: 404, body: null };
+                return { ok: r.status >= 200 && r.status < 300, status: r.status, json: () => Promise.resolve(r.body) };
+            });
         },
         ApiClient: {
             accessToken: () => 'token',
@@ -69,6 +72,7 @@ function load(t, { hash, page, route, hover = true, boot = {} }) {
         state: sandbox.__ratingsRecs.state,
         scan: sandbox.__ratingsRecs.scan,
         setUser: (id) => { sandbox.__user = id; },
+        setHash: (value) => { sandbox.location.hash = value; },
         count: (re) => requests.filter((r) => re.test(r.url)).length,
         fireWindow: (type) => (windowListeners[type] || []).forEach((fn) => fn({ type })),
     };
@@ -225,6 +229,37 @@ test('scope: an item outside the included libraries keeps its heart and gets no 
     assert.equal(env.document.querySelector('.mainDetailButtons .rr-rating'), null);
     assert.equal(env.document.querySelector('.mainDetailButtons .rr-hidden-heart'), null);
     assert.equal(env.state.ratings[ITEM], false);
+    // No "Similar, picked for you" either: the server would refuse, and the row would be asked for again and again.
+    await sleep(300);
+    assert.equal(env.count(/RatingsRecs\/Similar\//), 0);
+});
+
+test('accounts: an answer that arrives after another account signed in is not shown', async (t) => {
+    let answer;
+    const late = new Promise((resolve) => { answer = resolve; });
+    const items = { Items: [{ Id: ITEM, Name: 'Film', Type: 'Movie' }], Explanations: [] };
+    let asked = 0;
+    const route = (m, u) => {
+        if (/RatingsRecs\/Recommendations/.test(u)) {
+            asked++;
+            return asked === 1 ? late.then(() => ({ status: 200, body: items })) : { status: 200, body: { Items: [] } };
+        }
+
+        return /RatingsRecs\/RateThese/.test(u) ? { status: 200, body: { Items: [] } } : detailRoute(m, u);
+    };
+    const env = load(t, { hash: '#/home', page: HOME_PAGE, route });
+    await until(() => asked === 1);
+    env.setUser('dddddddddddddddddddddddddddddddd');
+    answer();
+    // Not even until the next scan notices the new account.
+    await sleep(20);
+    assert.equal(env.document.querySelector('.rr-home-rows'), null);
+    await sleep(300);
+    assert.equal(env.document.querySelector('.rr-home-rows'), null);
+    env.scan();
+    await until(() => asked === 2);
+    await sleep(100);
+    assert.equal(env.document.querySelector('.rr-home-rows'), null);
 });
 
 test('scan: a failing part does not stop the item page selector', async (t) => {
@@ -376,7 +411,7 @@ test('quiz: Escape postpones it and Done finishes it; both close the dialog', as
     assert.equal(done.find('.rr-quiz-end').textContent, 'You rated 10 titles. Your recommendations are being prepared.');
     done.find('.rr-quiz-done').dispatchEvent({ type: 'click' });
     await until(() => done.find('.rr-quiz [role="progressbar"]'));
-    assert.equal(done.find('.rr-quiz-working').textContent, 'Personalising your recommendations…');
+    assert.equal(done.find('.rr-quiz-working').textContent, 'Personalizing your recommendations…');
     const before = done.env.count(/RatingsRecs\/Recommendations/);
     await until(() => !done.find('.rr-quiz'), 6000);
     assert.ok(done.posted.filter((p) => p === 'State').length >= 3);
@@ -419,6 +454,82 @@ test('quiz: once enough titles are rated, Done replaces Maybe later while the qu
     assert.equal(q.find('.rr-quiz-later').hidden, true);
     assert.equal(q.find('.rr-quiz-finish').hidden, false);
     assert.equal(q.find('.rr-quiz-finish').textContent, 'Done');
+});
+
+test('quiz: a second click on "Take the taste quiz" does not start a second run', async (t) => {
+    let answer;
+    const late = new Promise((resolve) => { answer = resolve; });
+    const q = quizEnv(t, {
+        State: () => quizInfo({ prompt: false }),
+        Restart: () => late.then(() => quizInfo({ run: 2, cards: QUIZ_CARDS })),
+    }, { hash: '#/ratingsrecs', page: '<div id="fallbackPage" class="page"></div>' });
+    await until(() => q.find('.rr-quiz-retake'));
+    q.find('.rr-quiz-retake').dispatchEvent({ type: 'click' });
+    q.find('.rr-quiz-retake').dispatchEvent({ type: 'click' });
+    answer();
+    await until(() => q.find('.rr-quiz .rr-quiz-card'));
+    q.find('.rr-quiz-retake').dispatchEvent({ type: 'click' });
+    await sleep(100);
+    assert.equal(q.posted.filter((p) => p === 'Restart').length, 1);
+});
+
+test('quiz: it does not open by itself over a page the user has moved on to', async (t) => {
+    let answer;
+    const late = new Promise((resolve) => { answer = resolve; });
+    const q = quizEnv(t, { State: () => late.then(() => quizInfo()), Next: () => quizInfo({ cards: QUIZ_CARDS }) });
+    await until(() => q.posted.length === 1);
+    q.env.setHash('#/details?id=' + ITEM);
+    answer();
+    await sleep(300);
+    assert.equal(q.find('.rr-quiz'), null);
+    assert.deepEqual(q.posted, ['State']);
+});
+
+test('quiz: closed with Maybe later while an answer is on its way, it asks for no more titles', async (t) => {
+    let answer;
+    const late = new Promise((resolve) => { answer = resolve; });
+    const q = quizEnv(t, {
+        State: () => quizInfo(),
+        Next: () => quizInfo({ cards: [QUIZ_CARDS[0]] }),
+        Answer: () => late.then(() => quizInfo({ rated: 1, shown: 1, canUndo: true })),
+        Finish: () => quizInfo({ status: 'skipped' }),
+    });
+    await until(() => q.find('.rr-quiz-good'));
+    q.find('.rr-quiz-good').dispatchEvent({ type: 'click' });
+    q.env.document.body.dispatchEvent({ type: 'keydown', key: 'Escape' });
+    await until(() => !q.find('.rr-quiz'));
+    answer();
+    await sleep(300);
+    assert.deepEqual(q.posted, ['State', 'Next', 'Answer', 'Finish']);
+    assert.equal(q.find('.rr-quiz'), null);
+});
+
+test('quiz: keys the quiz does not use are left to the browser', async (t) => {
+    const q = quizEnv(t, { State: () => quizInfo(), Next: () => quizInfo({ cards: QUIZ_CARDS }) });
+    await until(() => q.find('.rr-quiz-card'));
+    for (const key of ['F5', 'Enter', ' ', 'ArrowDown', '3DMode', '10']) {
+        assert.equal(q.env.document.body.dispatchEvent({ type: 'keydown', key }), true, JSON.stringify(key) + ' keeps what the browser does');
+    }
+
+    assert.equal(q.env.document.body.dispatchEvent({ type: 'keydown', key: 'u' }), false);
+    assert.ok(q.find('.rr-quiz-card'));
+});
+
+test('quiz: while Done is being saved, Tab finds no hidden button and Escape closes without postponing', async (t) => {
+    const q = quizEnv(t, {
+        State: () => quizInfo({ ready: false }),
+        Next: () => quizInfo({ rated: 12, shown: 14, cards: QUIZ_CARDS, canUndo: true }),
+        Finish: () => quizInfo({ status: 'done' }),
+    });
+    await until(() => q.find('.rr-quiz-card'));
+    q.find('.rr-quiz-finish').dispatchEvent({ type: 'click' });
+    await until(() => q.find('.rr-quiz [role="progressbar"]'));
+    q.env.document.body.dispatchEvent({ type: 'keydown', key: 'Tab' });
+    assert.ok(!q.find('.rr-quiz-foot').contains(q.env.document.activeElement));
+    q.env.document.body.dispatchEvent({ type: 'keydown', key: 'Escape' });
+    await until(() => !q.find('.rr-quiz'));
+    await sleep(300);
+    assert.equal(q.posted.filter((p) => p === 'Finish').length, 1);
 });
 
 test('quiz: another user signing in on the same page gets their own check', async (t) => {

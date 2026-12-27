@@ -113,8 +113,10 @@ public sealed class QuizService
                 return Describe(user.Id, state, []);
             }
 
+            // A postponed quiz opens again only when its reminder is due: a request sent before "Maybe later" and
+            // answered after it must not bring the quiz back.
             var changed = false;
-            if (state.Status is QuizStatuses.New or QuizStatuses.Skipped)
+            if ((state.Status is QuizStatuses.New or QuizStatuses.Skipped) && Due(state, config))
             {
                 state = state with { Status = QuizStatuses.Open, LastPromptUtc = Now };
                 changed = true;
@@ -364,12 +366,7 @@ public sealed class QuizService
         var config = _config.Current;
         var available = Available(config);
         var open = string.Equals(state.Status, QuizStatuses.Open, StringComparison.Ordinal);
-        var due = state.Status switch
-        {
-            QuizStatuses.New or QuizStatuses.Open => true,
-            QuizStatuses.Skipped => state.SkipCount <= 1 && (state.LastPromptUtc ?? DateTime.MinValue).AddDays(Math.Max(0, config.QuizReminderDays)) <= Now,
-            _ => false,
-        };
+        var due = Due(state, config);
         return new QuizStateDto
         {
             Enabled = available,
@@ -389,6 +386,14 @@ public sealed class QuizService
             Cards = cards,
         };
     }
+
+    // New and open quizzes are due; a postponed one once, after the reminder delay.
+    private bool Due(QuizState state, PluginConfiguration config) => state.Status switch
+    {
+        QuizStatuses.New or QuizStatuses.Open => true,
+        QuizStatuses.Skipped => state.SkipCount <= 1 && (state.LastPromptUtc ?? DateTime.MinValue).AddDays(Math.Max(0, config.QuizReminderDays)) <= Now,
+        _ => false,
+    };
 
     private Dictionary<Guid, (QuizCandidate Candidate, BaseItem Item)> BuildPool(User user, QuizState state, PluginConfiguration config)
     {
@@ -469,7 +474,7 @@ public sealed class QuizService
 
     private QuizState Read(Guid userId) => _store.GetPreferences(userId).Quiz ?? new QuizState();
 
-    private void Write(Guid userId, QuizState state) => _store.SetPreferences(userId, _store.GetPreferences(userId) with { Quiz = state });
+    private void Write(Guid userId, QuizState state) => _store.UpdatePreferences(userId, preferences => preferences with { Quiz = state });
 
     private object Gate(Guid userId) => _gates.GetOrAdd(userId, _ => new object());
 }

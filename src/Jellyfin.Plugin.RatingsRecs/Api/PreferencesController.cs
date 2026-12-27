@@ -89,7 +89,7 @@ public class PreferencesController : ControllerBase
             return Problem(statusCode: StatusCodes.Status403Forbidden, detail: "The administrator does not allow users to choose the series rating mode.");
         }
 
-        _store.SetPreferences(user.Id, _store.GetPreferences(user.Id) with { SeriesMode = mode?.ToString() });
+        _store.UpdatePreferences(user.Id, preferences => preferences with { SeriesMode = mode?.ToString() });
         return Describe(user.Id);
     }
 

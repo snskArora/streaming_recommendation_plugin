@@ -107,6 +107,16 @@ public interface IRatingStore
     void SetPreferences(Guid userId, UserPreferences preferences);
 
     /// <summary>
+    /// Changes the preferences of a user in one step, so that two changes made at the same moment cannot undo each other.
+    /// <see cref="RatingsChanged"/> is raised only when the series rating mode changes: it is the one preference the
+    /// recommendations depend on.
+    /// </summary>
+    /// <param name="userId">The user.</param>
+    /// <param name="change">Gives the new preferences from the current ones.</param>
+    /// <returns>The new preferences.</returns>
+    UserPreferences UpdatePreferences(Guid userId, Func<UserPreferences, UserPreferences> change);
+
+    /// <summary>
     /// Deletes every file of a deleted user (ratings, backup, set-aside copies) and forgets them in memory.
     /// </summary>
     /// <param name="userId">The user.</param>

@@ -1,6 +1,7 @@
 /*
  * Rate & Recommend - web client.
- * Replaces the Favorites heart with a 4-level thumbs selector (docs/DESIGN.md, sections 7.1-7.2).
+ * Replaces the Favorites heart with a 4-level rating selector (docs/DESIGN.md, sections 7.1-7.2), on item pages and
+ * on posters, and draws the home rows, the "For you" page and the taste quiz.
  * No dependencies, no build step. Served by the plugin with a `window.RatingsRecsBootstrap` prelude.
  *
  * Safety rules: the heart is hidden, never removed; nothing here may throw into jellyfin-web;
@@ -185,12 +186,27 @@
         }
     }
 
+    function signedInUser() {
+        var client = apiClient();
+        try {
+            return client ? normId(client.getCurrentUserId()) : '';
+        } catch (e) {
+            return '';
+        }
+    }
+
+    // An answer that arrives after another account signed in on the same page belongs to the account that asked.
+    function otherAccount(err) {
+        return !!(err && err.otherAccount);
+    }
+
     function request(method, path, body) {
         var client = apiClient();
         if (!client) {
             return Promise.reject(new Error('ApiClient not available'));
         }
 
+        var asker = signedInUser();
         var headers = { 'Authorization': 'MediaBrowser Token="' + client.accessToken() + '"' };
         var init = { method: method, headers: headers };
         if (body !== undefined) {
@@ -199,6 +215,12 @@
         }
 
         return fetch(client.getUrl('RatingsRecs/' + path), init).then(function (response) {
+            if (signedInUser() !== asker) {
+                var stale = new Error('another account signed in');
+                stale.otherAccount = true;
+                throw stale;
+            }
+
             if (!response.ok) {
                 throw new Error('HTTP ' + response.status);
             }
@@ -215,6 +237,7 @@
             state.homeTypes = null;
             // Another account signed in on the same page: its quiz is checked afresh, and a dialog left open goes.
             quiz.checked = false;
+            quiz.loading = false;
             if (quiz.open) {
                 closeQuiz();
             }
@@ -223,6 +246,10 @@
             state.pending = {};
             state.prefs = null;
             state.prefsLoadedAt = 0;
+            // What was asked, found empty or refused for the other account says nothing about this one.
+            state.waitUntil = {};
+            state.retries = {};
+            scopeChecks = {};
         }
     }
 
@@ -266,6 +293,10 @@
             return prefs;
         }, function (err) {
             state.prefsLoading = null;
+            if (otherAccount(err)) {
+                return state.prefs;
+            }
+
             // Fall back to the whole-series behaviour, retry later.
             state.prefs = state.prefs || { seriesMode: 'Series' };
             state.prefsLoadedAt = Date.now();
@@ -354,20 +385,32 @@
             batch.forEach(refreshItem);
             schedule();
         }, function (err) {
+            var failed = !otherAccount(err);
             batch.forEach(function (id) {
                 delete state.pending[id];
-                state.waitUntil['r:' + id] = Date.now() + 60000;
+                if (failed) {
+                    state.waitUntil['r:' + id] = Date.now() + 60000;
+                }
             });
-            log('could not load ratings:', err && err.message);
+            if (failed) {
+                log('could not load ratings:', err && err.message);
+            }
         });
     }
+
+    // One question per item at a time: the item page asks for its selector and for its "Similar" row together.
+    var scopeChecks = {};
 
     function inScope(id) {
         if (Object.prototype.hasOwnProperty.call(state.ratings, id)) {
             return Promise.resolve(state.ratings[id] !== false);
         }
 
-        return request('GET', 'Ratings?itemIds=' + id).then(function (list) {
+        if (scopeChecks[id]) {
+            return scopeChecks[id];
+        }
+
+        var check = request('GET', 'Ratings?itemIds=' + id).then(function (list) {
             var found = (list || [])[0];
             if (!Object.prototype.hasOwnProperty.call(state.ratings, id)) {
                 state.ratings[id] = found ? (found.inScope === false ? false : found.value) : null;
@@ -376,7 +419,15 @@
             return state.ratings[id] !== false;
         }, function () {
             return true;
+        }).then(function (ok) {
+            if (scopeChecks[id] === check) {
+                delete scopeChecks[id];
+            }
+
+            return ok;
         });
+        scopeChecks[id] = check;
+        return check;
     }
 
     function getItemType(id) {
@@ -533,7 +584,8 @@
 
     /*
      * Card badge: read-only, top right, only when the item is rated. No popup and no handlers: a click on it is a
-     * click on the card, which opens the item as usual. Ratings are only given on the item's own page.
+     * click on the card, which opens the item as usual. The rating itself is given with the button in the card's hover
+     * overlay (attachCard) or on the item's own page.
      */
     function renderBadge(card) {
         var itemId = card.getAttribute('data-rr-card');
@@ -827,6 +879,10 @@
         call.then(function () {
             announce(next === null ? t('removed') : t('saved', levelName(next)));
         }, function (err) {
+            if (otherAccount(err)) {
+                return;
+            }
+
             log('could not save the rating:', err && err.message);
             if (state.seq[itemId] === seq) {
                 state.ratings[itemId] = previous;
@@ -1014,7 +1070,9 @@
                 }, function (err) {
                     button.disabled = false;
                     log('copy to seasons failed:', err && err.message);
-                    toast(t('saveError'));
+                    if (!otherAccount(err)) {
+                        toast(t('saveError'));
+                    }
                 });
             });
             wrapper.appendChild(button);
@@ -1265,7 +1323,7 @@
             card.appendChild(el('div', 'rr-card-why', why));
         }
 
-        // Same as every card: a read-only badge when rated, nothing otherwise (ratings are given on the item's page).
+        // The plugin's plain card (fallback rows): a read-only badge when rated; the rating is given on the item's page.
         if (isRateable(item.Type)) {
             card.setAttribute('data-rr-card', id);
             renderBadge(card);
@@ -1457,9 +1515,16 @@
         }
 
         var client = apiClient();
+        var asker = state.userId;
         var done = function (prefs) {
             var custom = (prefs && prefs.CustomPrefs) || {};
             state.homeTypesLoading = false;
+            // Another account signed in meanwhile: its own home layout is read by the next scan.
+            if (state.userId !== asker) {
+                schedule();
+                return;
+            }
+
             state.homeTypes = HOME_DEFAULTS.map(function (fallback, i) {
                 var type = custom['homesection' + i] || fallback;
                 return type === 'folders' ? HOME_DEFAULTS[0] : type;
@@ -1648,7 +1713,10 @@
                 return null;
             }
 
-            return request('GET', 'Similar/' + itemId + '?limit=' + (BOOT.similarRowSize || 12));
+            // Outside the libraries the plugin works in there is no row: asking would only be refused, again and again.
+            return inScope(itemId).then(function (ok) {
+                return ok ? request('GET', 'Similar/' + itemId + '?limit=' + (BOOT.similarRowSize || 12)) : null;
+            });
         }).then(function (response) {
             state.similarPending = null;
             var stale = root.querySelectorAll('.rr-similar-section');
@@ -1878,7 +1946,9 @@
                 resetAll();
             }, function (err) {
                 log('could not save preferences:', err && err.message);
-                toast(t('saveError'));
+                if (!otherAccount(err)) {
+                    toast(t('saveError'));
+                }
             });
         });
         block.appendChild(label);
@@ -2046,7 +2116,7 @@
      * was. Any failure closes the dialog and is logged: the quiz never leaves the page unusable.
      */
     var QUIZ_WAIT_MS = 20000;
-    var quiz = { checked: false, open: false, node: null, cards: [], info: null, busy: false, lastFocus: null, pushed: false };
+    var quiz = { checked: false, open: false, loading: false, node: null, cards: [], info: null, busy: false, finishing: false, lastFocus: null, pushed: false };
 
     function maybeOpenQuiz() {
         if (!BOOT.quiz || quiz.checked || quiz.open || !isHomeRoute()) {
@@ -2056,7 +2126,7 @@
         // Once per page load: the server says whether it is due.
         quiz.checked = true;
         request('GET', 'Quiz/State').then(function (info) {
-            if (info && info.prompt) {
+            if (info && info.prompt && isHomeRoute()) {
                 loadQuiz('GET', 'Quiz/Next?count=6');
             }
         }, function (err) {
@@ -2071,9 +2141,18 @@
     }
 
     function loadQuiz(method, path, asked) {
+        // One at a time: a second click on "Take the taste quiz" would start another run on the server, and the titles
+        // already on screen would no longer be the ones it expects.
+        if (quiz.loading || quiz.open) {
+            return;
+        }
+
+        quiz.loading = true;
         request(method, path).then(function (info) {
             var hasCards = !!(info && info.cards && info.cards.length);
-            if (quiz.open) {
+            quiz.loading = false;
+            // The quiz that opens by itself belongs to the home screen: not over a page the user has moved on to.
+            if (quiz.open || (!asked && !isHomeRoute())) {
                 return;
             }
 
@@ -2090,8 +2169,9 @@
 
             openQuiz(info);
         }, function (err) {
+            quiz.loading = false;
             quizFailed(err);
-            if (asked) {
+            if (asked && !otherAccount(err)) {
                 toast(t('loadError'));
             }
         });
@@ -2100,6 +2180,14 @@
     function quizFailed(err) {
         log('quiz closed after an error:', err && err.message);
         closeQuiz();
+        refreshAfterQuiz();
+    }
+
+    // Titles may have been rated in the dialog: badges, rating buttons and home rows are read again.
+    function refreshAfterQuiz() {
+        state.ratings = {};
+        state.homeStale = true;
+        schedule();
     }
 
     function quizButton(className, label, onClick) {
@@ -2120,6 +2208,7 @@
         quiz.info = info;
         quiz.cards = (info.cards || []).slice();
         quiz.busy = false;
+        quiz.finishing = false;
         quiz.lastFocus = document.activeElement;
         var overlay = el('div', 'rr-quiz');
         overlay.setAttribute('role', 'dialog');
@@ -2263,11 +2352,29 @@
         }
     }
 
+    // A call made for the dialog on screen. If that dialog is gone when the answer arrives (closed, or closed and
+    // opened again), the answer is dropped: nothing more is asked of the server and nothing is drawn into another dialog.
     function quizCall(method, path, body) {
+        var dialog = quiz.node;
+        var gone = function () {
+            return !quiz.open || quiz.node !== dialog;
+        };
+        var dropped = new Promise(function () { /* never settles */ });
         quiz.busy = true;
         return request(method, path, body).then(function (info) {
+            if (gone()) {
+                return dropped;
+            }
+
             quiz.busy = false;
             return info;
+        }, function (err) {
+            if (gone()) {
+                log('quiz answer ignored, the dialog is closed:', err && err.message);
+                return dropped;
+            }
+
+            throw err;
         });
     }
 
@@ -2326,9 +2433,13 @@
             return;
         }
 
-        request('POST', 'Quiz/Finish', { outcome: 'later' }).then(null, function (err) { log('quiz not postponed:', err && err.message); });
+        // Closing while "Done" is being saved (Esc, the back button) must not postpone a quiz that is finished.
+        if (!quiz.finishing) {
+            request('POST', 'Quiz/Finish', { outcome: 'later' }).then(null, function (err) { log('quiz not postponed:', err && err.message); });
+        }
+
         closeQuiz();
-        schedule();
+        refreshAfterQuiz();
     }
 
     function quizDone() {
@@ -2343,24 +2454,35 @@
         // The server recomputes the recommendations at once: a progress bar is shown meanwhile and the dialog closes
         // by itself when they are ready (or after a while, if the server is busy).
         quiz.busy = true;
+        quiz.finishing = true;
         showQuizProgress();
         var started = Date.now();
+        // This dialog only: closed by hand meanwhile, a quiz opened later is not this one.
+        var dialog = quiz.node;
+        var shown = function () {
+            return quiz.open && quiz.node === dialog;
+        };
         var finish = function () {
-            var bar = quiz.node && quiz.node.querySelector('.rr-quiz-bar-fill');
+            if (!shown()) {
+                return;
+            }
+
+            var bar = dialog.querySelector('.rr-quiz-bar-fill');
             if (bar) {
                 bar.style.width = '100%';
             }
 
             setTimeout(function () {
+                if (!shown()) {
+                    return;
+                }
+
                 closeQuiz();
-                // Home rows, badges and rating buttons are read again with the new ratings.
-                state.ratings = {};
-                state.homeStale = true;
-                schedule();
+                refreshAfterQuiz();
             }, 500);
         };
         var poll = function () {
-            if (!quiz.open) {
+            if (!shown()) {
                 return;
             }
 
@@ -2396,6 +2518,8 @@
         });
         var label = el('p', 'rr-quiz-working', t('quiz.working'));
         label.id = 'rr-quiz-working';
+        // The button that had the focus is gone: screen readers are told what is happening instead.
+        label.setAttribute('role', 'status');
         body.appendChild(label);
         var bar = el('div', 'rr-quiz-bar');
         bar.setAttribute('role', 'progressbar');
@@ -2415,14 +2539,17 @@
         var key = e.key;
         if (key === 'Tab') {
             // Focus stays inside the dialog.
-            var all = Array.prototype.filter.call(quiz.node.querySelectorAll('button'), function (b) { return !b.disabled && !b.hidden; });
+            var all = Array.prototype.filter.call(quiz.node.querySelectorAll('button'), function (b) {
+                return !b.disabled && !(b.closest && b.closest('[hidden]'));
+            });
             if (all.length) {
                 var index = all.indexOf(document.activeElement);
                 var next = e.shiftKey ? (index <= 0 ? all.length - 1 : index - 1) : (index === all.length - 1 ? 0 : index + 1);
-                e.preventDefault();
                 all[next].focus();
             }
 
+            // With nothing to focus (the progress bar) the focus stays where it is, never on the page behind.
+            e.preventDefault();
             e.stopPropagation();
             return;
         }
@@ -2437,18 +2564,19 @@
                 quizLater();
             } else if (key === 'u' || key === 'U') {
                 quizUndo();
-            } else if (key >= '1' && key <= '4') {
+            } else if (key === '1' || key === '2' || key === '3' || key === '4') {
                 quizAnswer(String(LEVELS[Number(key) - 1].value));
             } else if (key === '5') {
                 quizAnswer('unseen');
             } else {
-                handled = key !== 'Enter' && key !== ' ';
+                handled = false;
             }
         } catch (err) {
             quizFailed(err);
         }
 
-        // Nothing typed here reaches jellyfin-web's own shortcuts behind the dialog.
+        // Nothing typed here reaches jellyfin-web's own shortcuts behind the dialog. Keys the quiz does not use keep
+        // what the browser does with them (Enter and Space on the focused button, F5, the arrows).
         e.stopPropagation();
         if (handled) {
             e.preventDefault();

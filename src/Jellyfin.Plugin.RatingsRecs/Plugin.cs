@@ -47,7 +47,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public override Guid Id => Guid.Parse(PluginGuid);
 
     /// <inheritdoc />
-    public override string Description => "Rate movies and series with 4 thumbs instead of a heart and get personal recommendations.";
+    public override string Description => "Rate movies and series with 4 levels, take a taste quiz and get personal recommendations computed on your server.";
 
     /// <inheritdoc />
     public IEnumerable<PluginPageInfo> GetPages()

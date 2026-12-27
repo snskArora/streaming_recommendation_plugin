@@ -4,7 +4,7 @@
   "section.dependencies": "Dependencies",
   "dep.notInstalledRequired": "NOT INSTALLED",
   "dep.notInstalled": "not installed",
-  "manual.title": "Thumbs in the web client need File Transformation.",
+  "manual.title": "The rating selector, the quiz and the rows in the web client need File Transformation.",
   "manual.install": "Add the repository <code>https://www.iamparadox.dev/jellyfin/plugins/manifest.json</code> (Dashboard → Plugins → Repositories), install File Transformation from the catalog and restart Jellyfin. See <a href=\"https://github.com/IAmParadox27/jellyfin-plugin-file-transformation\" target=\"_blank\" rel=\"noopener\">its README</a>.",
   "manual.alternative": "Alternatively, paste this tag in Dashboard → General → Custom HTML (branding) or in JavaScript Injector:",
   "manual.baseUrl": "If Jellyfin runs under a base URL, prefix it (e.g. <code>/jellyfin/RatingsRecs/Web/ratings.js</code>). After any change reload the web page with Ctrl+F5.",

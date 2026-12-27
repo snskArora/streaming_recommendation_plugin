@@ -1,10 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    One source, two builds:
-      net9.0  -> Jellyfin 10.11.x (packages pinned to 10.11.9, targetAbi 10.11.9.0), symbol JF10_11
-      net10.0 -> Jellyfin 12.x    (packages pinned to 12.0.0, targetAbi 12.0.0.0), symbol JF12
-    Jellyfin packages are compile-only: the server provides them at runtime.
+    One build: net10.0 -> Jellyfin 12.x (packages pinned to 12.0.0, targetAbi 12.0.0.0), symbol JF12.
+    The original project also built net9.0 for Jellyfin 10.11 (symbol JF10_11): those branches are kept in the source
+    but no longer compiled. Jellyfin packages are compile-only: the server provides them at runtime.
   -->
   <PropertyGroup>
     <TargetFrameworks>net10.0</TargetFrameworks>

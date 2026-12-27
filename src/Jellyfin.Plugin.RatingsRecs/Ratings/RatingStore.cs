@@ -326,6 +326,38 @@ public sealed class RatingStore : IRatingStore
     }
 
     /// <inheritdoc />
+    public UserPreferences UpdatePreferences(Guid userId, Func<UserPreferences, UserPreferences> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        var user = Load(userId);
+        UserPreferences updated;
+        bool modeChanged;
+        var gate = user.Gate;
+        lock (gate)
+        {
+            var current = user.Preferences;
+            updated = change(current) ?? throw new ArgumentException("The change gave no preferences.", nameof(change));
+            if (updated == current)
+            {
+                return current;
+            }
+
+            EnsureWritable(user);
+            var undo = user.Snapshot();
+            user.Preferences = updated;
+            Save(userId, user, undo);
+            modeChanged = !string.Equals(current.SeriesMode, updated.SeriesMode, StringComparison.Ordinal);
+        }
+
+        if (modeChanged)
+        {
+            OnChanged(userId);
+        }
+
+        return updated;
+    }
+
+    /// <inheritdoc />
     public void DeleteUser(Guid userId)
     {
         // A save already holding the user's lock finishes first, then the files go and later writes are refused: the
